@@ -1,0 +1,94 @@
+name: V1.2 Quality Gate 4 — Nokia Cinematic Preview (Achird)
+
+on:
+  workflow_dispatch:
+    inputs:
+      voice:
+        description: "Approved Gemini TTS voice (Quality Gate 3)"
+        required: false
+        default: "Achird"
+      model:
+        description: "Gemini TTS model"
+        required: false
+        default: "gemini-2.5-flash-preview-tts"
+      bypass_voice_cache:
+        description: "Force fresh Gemini TTS synthesis for all 6 shots"
+        type: boolean
+        required: false
+        default: true
+
+jobs:
+  render-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install FFmpeg, Chromium and Python dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg chromium-browser || sudo apt-get install -y ffmpeg chromium
+          pip install requests
+
+      - name: Install Remotion compositor dependencies and typecheck
+        working-directory: remotion
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npm run typecheck
+
+      - name: Run unit test suite before rendering
+        run: python -m unittest discover -s tests -v
+
+      - name: Render verified 30–60s Nokia Cinematic Preview (Approved Achird Voice)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          REMOTION_BROWSER_EXECUTABLE: /usr/bin/google-chrome
+        run: |
+          CHROME_BIN=$(command -v google-chrome || command -v chromium-browser || command -v chromium)
+          echo "Using browser: $CHROME_BIN"
+          export REMOTION_BROWSER_EXECUTABLE="$CHROME_BIN"
+          EXTRA_FLAG=""
+          if [ "${{ github.event.inputs.bypass_voice_cache }}" = "true" ]; then
+            EXTRA_FLAG="--bypass-voice-cache"
+          fi
+          python studio.py preview episodes/nokia_pilot.json \
+            --out output/nokia_preview_v12 \
+            --voice "${{ github.event.inputs.voice || 'Achird' }}" \
+            --model "${{ github.event.inputs.model || 'gemini-2.5-flash-preview-tts' }}" \
+            $EXTRA_FLAG
+
+      - name: Render 1280x720 YouTube Documentary Thumbnail Still
+        if: success()
+        working-directory: remotion
+        run: |
+          CHROME_BIN=$(command -v google-chrome || command -v chromium-browser || command -v chromium)
+          npx remotion still src/index.ts NokiaThumbnail ../output/nokia_preview_v12/nokia_thumbnail_1280x720.png \
+            --browser-executable="$CHROME_BIN" \
+            --overwrite
+
+      - name: Publish Quality Gate 4 Review Summary
+        if: always()
+        run: |
+          if [ -f output/nokia_preview_v12/preview_review.md ]; then
+            cat output/nokia_preview_v12/preview_review.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload 1080p Preview MP4, Keyframes, Thumbnail & Verification Reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nokia-cinematic-preview-v12-${{ github.run_number }}
+          path: output/nokia_preview_v12/
+          if-no-files-found: warn
+          retention-days: 14
