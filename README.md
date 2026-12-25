@@ -1,45 +1,52 @@
-# BusinessStory AI Studio — V1.0.2
+# BusinessStory AI Studio — V1.2
 
-A separate, low-cost documentary production project, independent of MarketSense India.
+An evidence-driven, cinematic 2D Hinglish business documentary studio (independent from MarketSense India).
 
-## What works now
-- Evidence pack and source-linked 75-second Nokia pilot storyboard, with an episode-specific character registry.
-- Offline Python CLI to validate evidence references, scene timing, visual rights status and generate a review package.
-- Antigravity instructions for the next development stages.
-- Automated unit tests.
+## Architecture & Capabilities (V1.2)
+- **Quality Gate 1 — Business Research & Intelligence Engine (`engine/research.py`)**: 17-dimension evidence-grounded business intelligence validator and exporter covering founder origins, business model, strategic decisions & causal reasoning, financials/market share, competition, failures, reinvention, current verified position, and entrepreneur lessons. Includes grounded Nokia research pack (`episodes/nokia_research.json`).
+- **Quality Gate 2 — Cinematic 10–15 Min Screenplay & Deliverables (`engine/screenplay.py`)**: Validates dynamic camera pacing (blocks unjustified >10s static character holds), enforces `"Illustrative recreation"` vs. `"Verified historical source"` labeling, and exports `screenplay.md`, `subtitles.srt`, `youtube_metadata.json` (`publish_enabled: false`), `youtube_package.md`, and `evidence_and_rights_report.md`. Includes complete 11-minute Nokia documentary pack (`episodes/nokia_full_documentary.json`).
+- **Quality Gate 3 — Gemini TTS Voice Auditions & Diagnostics (`engine/tts.py`)**: Diagnoses prior narration provenance, permanently disables robotic fallbacks (`eSpeak`, `pyttsx3`, Windows SAPI5, silence), bypasses old voice cache, verifies fresh SHA-256 hashes, and runs 3 male North Indian Hinglish storyteller auditions (`Achird`, `Charon`, `Orus`) via Gemini 2.5 TTS (`gemini-2.5-flash-preview-tts`). Reports explicit `BLOCKED` status with exact API/key/quota errors if unavailable.
+- **Quality Gate 4 — Multi-Shot Painterly 2D Cinema Engine (`remotion/`, `engine/preview.py`)**: Remotion 2D compositor with painterly surface textures, 35mm film grain, Rembrandt character close-ups, 2-bone IK medium action rigs, multi-plane 2.5D parallax camera, Business Visual Intelligence components (`AnimatedBusinessTimeline`, `VerifiedEvidenceCard`, `NokiaThumbnail`), per-shot caching, checkpointing, FFmpeg editorial assembly, and FFprobe verification.
 
-This is a preproduction foundation, NOT a finished video renderer or autonomous fact checker. Sources are manually researched; human editorial approval is required. No AI calls, paid APIs, remote upload, or publishing occur in V1.0.
-
-## Windows quick start
-
-From PowerShell:
+## Windows Quick Start
 
 ```powershell
 git clone -b dev https://github.com/anilprobable/businessstory.git
 cd businessstory
 python -m unittest discover -s tests -v
 python studio.py doctor
-python studio.py prepare episodes/nokia_pilot.json --out output/nokia
 ```
 
-If already cloned, run `git fetch origin` and `git switch dev` (or `git switch --track origin/dev` if needed).
+### Configure Gemini API Key (Local Only — Never Commit)
+Copy `.env.example` to `.env` and set your Google AI Studio key:
+```dotenv
+GEMINI_API_KEY=your_key_here
+```
 
-Inspect `output/nokia/review.md` and `output/nokia/timeline.json`. The review status is PREPRODUCTION_ONLY. Planned scene timings are estimates, not measured audio timings.
+### Run V1.2 Quality Gates in Order
+```powershell
+# Gate 1: Research & Evidence Verification (Nokia)
+python studio.py research episodes/nokia_research.json --out output/nokia_gate1_research
 
-Open the repository folder in Antigravity. Read AGENTS.md and docs/NEXT_PHASE.md. Ask Antigravity to implement only V1.1 and run tests; require review before V1.2. Never paste API keys into an agent prompt or commit them.
+# Gate 2: 10–15 Min Screenplay, SRT & YouTube Deliverables (Nokia)
+python studio.py screenplay episodes/nokia_full_documentary.json --out output/nokia_gate2_screenplay
 
-## Character policy
-Each documentary defines its own cast from the story, locations, historical period and roles. There is no permanent host. Use off-screen narration and cast-driven cinematic 2D scenes; preserve identity within an episode, not across unrelated episodes. Reuse rigs and animation libraries, not character identities. Fictional composite characters must be labeled as illustrative recreations; never invent historical dialogue or present synthetic footage as archival evidence.
+# Gate 3: Fresh Audio-Only Male Voice Auditions (Achird, Charon, Orus)
+python studio.py voice-audition --out output/voice_auditions_v12
 
-## Approved visual direction — cinematic 2D storytelling
-Original illustrated characters, expressive acting, animated multi-plane environments, dramatic lighting, cinematic camera movement and emotional beats. Use layered 2D artwork, independent body/face parts, smooth eased motion and parallax. Every scene carries a camera, lighting, environment motion, character action and emotional beat plan. Remotion is the primary compositor; Blender's 2D tools are optional. No mandatory 3D character modeling or heavy generative video models. Avoid static slideshows, repetitive puppet gestures, or an animated host reading text.
+# Gate 4: 30–60s Multi-Shot Cinematic Preview (after Voice Approval)
+python studio.py preview episodes/nokia_pilot.json --out output/nokia_preview
+```
 
-## Production roadmap
-1. V1.0: evidence/storyboard contract and review.
-2. V1.1: story-driven character casting, original layered 2D character assets, reusable 2D animation rig and voice audition (no robotic fallback).
-3. V1.2: Remotion cinematic templates, scene-based audio/timing, local FFmpeg assembly.
-4. V1.3: verified 60–90 second pilot MP4.
-5. V1.4: 10–15 minute documentary.
-6. V2.0: scheduled production, human approval before upload.
+### Remotion Compositor Setup & Typecheck
+```powershell
+cd remotion
+npm install
+npm run typecheck
+```
 
-No heavy AI video models are required. Optional generative clips may be used only with explicit approval and budget. All third-party assets require permission or applicable licenses. 
+## Safeguards
+- **No fixed presenter**: Dynamic episode-specific casting only.
+- **Zero robotic fallbacks**: Missing credentials or API quota errors report `BLOCKED` explicitly.
+- **Zero auto-publishing**: All YouTube packages ship with `publish_enabled: false`.
+- **Secrets & media excluded**: `.env`, `output/`, `cache/`, `node_modules/`, `*.mp4`, `*.mp3`, `*.wav` are gitignored.

@@ -1,0 +1,477 @@
+{
+  "schema_version": "v1.2",
+  "title": "Nokia: Paper Mill Se Mobile Empire Aur Telecom Reinvention Tak",
+  "mode": "episode",
+  "visual_style": "cinematic_2d",
+  "character_policy": "episode_specific",
+  "youtube": {
+    "title": "Paper Mill Se Mobile Empire Tak — Nokia Ki Asli 150 Saal Ki Kahani (Hinglish Documentary)",
+    "hook_summary": "Ek zamana tha jab mobile phone ka matlab hi Nokia hota tha. Lekin Nokia ki shuruaat kisi tech lab se nahi, 1865 mein Finland ki ek wood pulp mill se hui thi. Janiye kaise Nokia ne 150 saal mein khud ko baar-baar badla — aur aaj Nokia kahan hai.",
+    "hashtags": ["#NokiaStory", "#BusinessDocumentary", "#Hinglish", "#BusinessStrategy", "#BusinessStoryStudio"],
+    "thumbnail_composition": "NokiaThumbnail"
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Nokia Form 20-F 2015 — General facts on Nokia",
+      "publisher": "Nokia Corporation",
+      "url": "https://www.nokia.com/system/files/files/nokia_form_20-f_2015_uk.pdf#page=128"
+    },
+    {
+      "id": "s2",
+      "title": "Nokia Annual Report 2021 — Our history",
+      "publisher": "Nokia Corporation",
+      "url": "https://www.nokia.com/sites/default/files/2022-03/Nokia_Annual_Report_2021.pdf#page=24"
+    },
+    {
+      "id": "s3",
+      "title": "Nokia completes sale of substantially all of its Devices & Services business to Microsoft",
+      "publisher": "Nokia Newsroom",
+      "url": "https://www.nokia.com/newsroom/nokia-completes-sale-of-substantially-all-of-its-devices--services-business-to-microsoft/"
+    },
+    {
+      "id": "s4",
+      "title": "Nokia celebrates first day of combined operations with Alcatel-Lucent",
+      "publisher": "Nokia Newsroom",
+      "url": "https://www.nokia.com/newsroom/nokia-celebrates-first-day-of-combined-operations-with-alcatel-lucent/"
+    },
+    {
+      "id": "s5",
+      "title": "Nokia Annual Report 2016 — Form 20-F Business Overview",
+      "publisher": "Nokia Corporation",
+      "url": "https://www.nokia.com/sites/default/files/2018-09/nokia_ar16_en.pdf"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "statement": "Nokia began in 1865 as a wood pulp mill for paper manufacturing established by Fredrik Idestam in Finland, expanding to the Nokianvirta river.",
+      "evidence_note": "Nokia Form 20-F and Annual Report corporate history.",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c2",
+      "statement": "In 1967, Nokia Ab merged with Finnish Rubber Works and Finnish Cable Works to form Nokia Corporation.",
+      "evidence_note": "Nokia corporate history filings.",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c3",
+      "statement": "In the 1980s and 1990s, Nokia focused on telecommunications and mobile phones, becoming widely known globally for mobile handsets.",
+      "evidence_note": "Nokia annual reports historical overview.",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c4",
+      "statement": "In 2011, Nokia partnered with Microsoft on Windows Phone to compete against rising iOS and Android smartphone ecosystems.",
+      "evidence_note": "Nokia Form 20-F and Annual Report history.",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c5",
+      "statement": "In April 2014, Nokia completed the sale of substantially all of its Devices & Services business to Microsoft.",
+      "evidence_note": "Nokia transaction completion announcement and Form 20-F.",
+      "source_ids": ["s1", "s3"]
+    },
+    {
+      "id": "c6",
+      "statement": "In January 2016, Nokia began combined operations with Alcatel-Lucent, uniting mobile, fixed, and IP/optical networks with Bell Labs.",
+      "evidence_note": "Nokia Newsroom and Nokia 2016 Annual Report.",
+      "source_ids": ["s4", "s5"]
+    },
+    {
+      "id": "c7",
+      "statement": "Nokia operates today as a global B2B telecommunications network infrastructure and technology patent licensing company.",
+      "evidence_note": "Nokia 2016 and 2021 Annual Reports.",
+      "source_ids": ["s2", "s5"]
+    }
+  ],
+  "characters": [
+    {
+      "id": "mill_worker",
+      "role": "1865 Mill Worker",
+      "profession": "Wood pulp mill craftsman",
+      "era": "1860s Finland",
+      "age_range": "34–42",
+      "hairstyle": "Short cropped hair tucked beneath wool tweed flat cap, trimmed mustache",
+      "body_language": "Grounded, deliberate physical craftsmanship",
+      "portrayal": "fictional_composite",
+      "design_brief": "Original painterly 2D illustrated Finnish mill worker in rolled coarse linen, wool waistcoat, and oiled-leather apron.",
+      "relationships": ["Part of the industrial forestry workforce along the Nokianvirta river"],
+      "decade_variants": [{"decade": "1860s", "wardrobe": "Linen work shirt, wool vest, oiled-leather apron"}]
+    },
+    {
+      "id": "cable_engineer",
+      "role": "1960s Cable & Electronics Engineer",
+      "profession": "Industrial electrical engineer",
+      "era": "1967–1980s Finland",
+      "age_range": "30–38",
+      "hairstyle": "Neat side-parted late-1960s hair",
+      "body_language": "Curious, analytical bench posture",
+      "portrayal": "fictional_composite",
+      "design_brief": "Original painterly 2D illustrated engineer in period lab coat and tie inspecting copper telecom cables and early electronics.",
+      "relationships": ["Bridges Nokia's cable works heritage into digital telecommunications"],
+      "decade_variants": [
+        {"decade": "1960s", "wardrobe": "Cream laboratory coat over collared shirt"},
+        {"decade": "1980s", "wardrobe": "Charcoal blazer and open collar in digital telecom lab"}
+      ]
+    },
+    {
+      "id": "mobile_engineer",
+      "role": "Mobile Phone Hardware Engineer",
+      "profession": "Telecommunications hardware designer",
+      "era": "Late 1990s–2000s",
+      "age_range": "28–36",
+      "hairstyle": "Swept dark brown hair, rectangular eyeglasses",
+      "body_language": "Focused precision with subtle creative energy",
+      "portrayal": "fictional_composite",
+      "design_brief": "Original painterly 2D illustrated Nordic telecom engineer in textured slate knit sweater examining generic keypad handset prototypes.",
+      "relationships": ["Represents the engineering wave behind Nokia's global mobile boom"],
+      "decade_variants": [
+        {"decade": "1990s", "wardrobe": "Slate-navy ribbed sweater and crisp shirt"},
+        {"decade": "2000s", "wardrobe": "Dark charcoal overshirt in modern acoustic testing lab"}
+      ]
+    },
+    {
+      "id": "strategy_executive",
+      "role": "Business Strategy Executive",
+      "profession": "Corporate strategy analyst",
+      "era": "2011–2016",
+      "age_range": "42–50",
+      "hairstyle": "Salt-and-pepper swept hair, architectural eyeglasses",
+      "body_language": "Composed, measured boardroom posture",
+      "portrayal": "fictional_composite",
+      "design_brief": "Original painterly 2D illustrated strategist in tailored navy blazer studying ecosystem and network restructuring maps.",
+      "relationships": ["Represents strategic decision-making across handset exit and network reinvention"],
+      "decade_variants": [
+        {"decade": "2011", "wardrobe": "Deep navy suit blazer in muted glass strategy room"},
+        {"decade": "2016", "wardrobe": "Modern unstructured blazer in global telecom operations center"}
+      ]
+    }
+  ],
+  "chapters": [
+    {"id": "ch1_hook", "title": "The Twist Behind Nokia's Name"},
+    {"id": "ch2_origins", "title": "1865: Wood Pulp & Nordic Rivers"},
+    {"id": "ch3_conglomerate", "title": "1967: Rubber, Cables & The Telecom Bet"},
+    {"id": "ch4_mobile_boom", "title": "Global Mobile Phone Dominance"},
+    {"id": "ch5_ecosystem_shift", "title": "iOS, Android & The 2011 Turning Point"},
+    {"id": "ch6_reinvention", "title": "2014–2016: Exit & Telecom Reinvention"},
+    {"id": "ch7_lessons", "title": "What Every Entrepreneur Can Learn"}
+  ],
+  "shots": [
+    {
+      "id": "s01_hook_opening",
+      "chapter_id": "ch1_hook",
+      "seconds": 35,
+      "shot_type": "wide_establishing",
+      "visual_kind": "illustrative_recreation",
+      "label": "Illustrative recreation",
+      "character_ids": [],
+      "narration_mode": "offscreen",
+      "kind": "factual",
+      "claim_ids": ["c1", "c3"],
+      "narration": "Ek zamana tha, jab mobile phone ka matlab hi Nokia hua करता tha. Lekin kahani mein ek dilchasp twist hai. Nokia ki shuruaat kisi technology company ke taur par nahi hui thi, balki Finland ki ek chhoti-si wood pulp mill se.",
+      "speech_text": "एक ज़माना था, जब mobile phone का मतलब ही Nokia हुआ करता था। लेकिन कहानी में एक दिलचस्प twist है। Nokia की शुरुआत किसी technology company के तौर पर नहीं हुई थी। बल्कि, इसकी शुरुआत हुई थी Finland की एक छोटी-सी wood pulp mill से।",
+      "direction": {
+        "camera": "Crane-down establishing sweep dissolving a backlit handset outline into the 1865 Finnish river mill",
+        "lighting": "Moody indigo-to-golden dawn backlighting",
+        "environment_motion": "Turning overshot waterwheel, rushing rapids, curling chimney smoke",
+        "character_action": "No character; visual contrast sets the opening mystery",
+        "emotional_beat": "Curiosity and surprise",
+        "sound_design": "Soft low cello drone blending into Nordic river rush"
+      }
+    },
+    {
+      "id": "s02_hook_question",
+      "chapter_id": "ch1_hook",
+      "seconds": 30,
+      "shot_type": "timeline_visual",
+      "visual_kind": "data_visualization",
+      "label": "Data visualization",
+      "character_ids": [],
+      "narration_mode": "offscreen",
+      "kind": "factual",
+      "claim_ids": ["c1", "c3", "c7"],
+      "narration": "Toh aakhir aisa kya hua ki kagaz ka pulp banane wali ye company, duniya ki sabse badi mobile phone company bani, aur phir smartphone daur ke baad bhi khatam nahi hui?",
+      "speech_text": "तो आखिर ऐसा क्या हुआ कि paper pulp बनाने वाली ये company, mobile की दुनिया में इतनी बड़ी बन गई, और फिर smartphone दौर के बाद भी खत्म नहीं हुई?",
+      "direction": {
+        "camera": "Smooth lateral glide across animated 150-year evolution timeline",
+        "lighting": "Clean slate-blue editorial illumination with amber milestone accents",
+        "environment_motion": "Milestone nodes pop sequentially from 1865 to modern networks",
+        "character_action": "No character; establish documentary roadmap",
+        "emotional_beat": "Anticipation and intrigue",
+        "sound_design": "Subtle documentary pulse beat and crisp transition swell"
+      }
+    },
+    {
+      "id": "s03_mill_grindstone",
+      "chapter_id": "ch2_origins",
+      "seconds": 45,
+      "shot_type": "object_closeup",
+      "visual_kind": "illustrative_recreation",
+      "label": "Illustrative recreation",
+      "character_ids": [],
+      "narration_mode": "offscreen",
+      "kind": "factual",
+      "claim_ids": ["c1"],
+      "narration": "Kahani shuru hoti hai 1865 mein. Mining engineer Fredrik Idestam ne dekha ki Europe mein kagaz ki demand tezi se badh rahi hai, aur Finland ke paas do sabse badi taqatein thi: ghane jungle aur tez behti nadiyan.",
+      "speech_text": "कहानी शुरू होती है अट्ठारह सौ पैंसठ में। Mining engineer Fredrik Idestam ने देखा कि Europe में paper की demand तेजी से बढ़ रही है, और Finland के पास दो बड़ी ताकतें थीं: जंगल और तेज बहती नदियाँ।",
+      "direction": {
+        "camera": "Tight macro object close-up tracking across spinning wet granite grindstone and spruce logs",
+        "lighting": "Diagonal warm morning sunbeam cutting through cool stone shadows",
+        "environment_motion": "Rotating grindstone, cascading wet pulp fibers, flying water droplets",
+        "character_action": "No character; highlight raw industrial mechanics",
+        "emotional_beat": "Tactile historical immersion",
+        "sound_design": "Rhythmic waterwheel thrum and soft wet timber grinding"
+      }
+    },
+    {
+      "id": "s04_mill_worker_action",
+      "chapter_id": "ch2_origins",
+      "seconds": 45,
+      "shot_type": "medium_action",
+      "visual_kind": "illustrative_recreation",
+      "label": "Illustrative recreation",
+      "character_ids": ["mill_worker"],
+      "hold_justification": "Multi-beat physical press lever sequence with continuous camera tracking and overlapping body weight transfer",
+      "narration_mode": "offscreen",
+      "kind": "factual",
+      "claim_ids": ["c1"],
+      "narration": "1868 mein Nokianvirta nadi ke kinare doosri badi mill khuli, jahan se company ko apna naam mila: Nokia. Yahan water-power se lakdi ko peeskar kagaz ka pulp banaya jata tha.",
+      "speech_text": "अठारह सौ अड़सठ में Nokianvirta नदी के किनारे दूसरी बड़ी mill खुली, जहाँ से company को अपना नाम मिला, Nokia। यहाँ water-power से लकड़ी को पीसकर paper pulp बनाया जाता था।",
+      "direction": {
+        "camera": "Medium 3/4 tracking shot following the mill worker's weight transfer onto the heavy oak press lever",
+        "lighting": "Dramatic arched-window backlighting with warm brass lantern fill",
+        "environment_motion": "Descending press plate, soft radial mist puff, drifting sunlit sawdust",
+        "character_action": "Mill worker grips the oak lever with both hands, braces, and pulls with full-body weight",
+        "emotional_beat": "Respect for physical craft and industrial beginnings",
+        "sound_design": "Warm creaking timber lever and ambient mill room tone"
+      }
+    },
+    {
+      "id": "s05_mill_worker_reflection",
+      "chapter_id": "ch2_origins",
+      "seconds": 35,
+      "shot_type": "character_closeup",
+      "visual_kind": "illustrative_recreation",
+      "label": "Illustrative recreation",
+      "character_ids": ["mill_worker"],
+      "hold_justification": "Intimate slow-burn Rembrandt portrait beat bridging 19th-century industry to modern transformation",
+      "narration_mode": "offscreen",
+      "kind": "commentary",
+      "claim_ids": [],
+      "narration": "Us waqt koi soch bhi nahi sakta tha ki is nadi ke kinare shuru hui ye company, ek din poori duniya ki jeb mein pahunchne wale phones banayegi.",
+      "speech_text": "उस वक्त कोई सोच भी नहीं सकता था कि इस नदी के किनारे शुरू हुई ये company, एक दिन पूरी दुनिया की जेब में पहुँचने वाले phones बनाएगी।",
+      "direction": {
+        "camera": "Intimate character close-up with restrained breath drift and shallow golden bokeh",
+        "lighting": "Rembrandt amber key light against cool slate cheek shadow",
+        "environment_motion": "Soft bokeh sawdust motes floating across arched windows",
+        "character_action": "Worker lifts gaze softly toward the sunlight, slow natural blink, subtle curiosity",
+        "emotional_beat": "Reflective wonder",
+        "sound_design": "Gentle warm acoustic strings sustain"
+      }
+    },
+    {
+      "id": "s06_1967_merger_diagram",
+      "chapter_id": "ch3_conglomerate",
+      "seconds": 55,
+      "shot_type": "business_model_diagram",
+      "visual_kind": "data_visualization",
+      "label": "Data visualization",
+      "character_ids": [],
+      "narration_mode": "offscreen",
+      "kind": "factual",
+      "claim_ids": ["c2"],
+      "narration": "Agle sau saal mein ek bada strategic shift aaya. 1967 mein teen badi Finnish companies — Nokia Ab, Finnish Rubber Works, aur Finnish Cable Works — ek saath milkar modern Nokia Corporation bani. Paper, rubber boots, tires aur power cables sab ek hi chhat ke neeche the.",
+      "speech_text": "अगले सौ साल में एक बड़ा strategic shift आया। 1967 में तीन बड़ी Finnish companies, Nokia Ab, Finnish Rubber Works, और Finnish Cable Works, एक साथ मिलकर modern Nokia Corporation बनीं। Paper, rubber, और cables सब एक ही छत के नीचे थे।",
+      "direction": {
+        "camera": "Controlled camera pull-out revealing three industrial pillars merging into one corporate diagram",
+        "lighting": "High-contrast blueprint dark slate with warm amber connecting vectors",
+        "environment_motion": "Three icons smoothly converge into a unified 1967 corporate node",
+        "character_action": "No character; clarify corporate structure cleanly",
+        "emotional_beat": "Analytical clarity",
+        "sound_design": "Crisp mechanical lock-in click and warm minimalist bass pulse"
+      }
+    },
+    {
+      "id": "s07_cable_lab_pivot",
+      "chapter_id": "ch3_conglomerate",
+      "seconds": 55,
+      "shot_type": "over_the_shoulder",
+      "visual_kind": "illustrative_recreation",
+      "label": "Illustrative recreation",
+      "character_ids": ["cable_engineer"],
+      "hold_justification": "Over-the-shoulder bench workflow transitioning from copper cables to early digital radio circuits",
+      "narration_mode": "offscreen",
+      "kind": "factual",
+      "claim_ids": ["c2", "c3"],
+      "narration": "Lekin asli game-changer chhupa tha Finnish Cable Works ke chhote se electronics department mein. Jab duniya analog se digital communication ki taraf badh rahi thi, Nokia ke engineers ne radio aur telecom technology mein lamba daanv khela.",
+      "speech_text": "लेकिन असली game-changer छुपा था Finnish Cable Works के छोटे से electronics department में। जब दुनिया analog से digital communication की तरफ बढ़ रही थी, Nokia के engineers ने telecom technology में लंबा दाँव खेला।",
+      "direction": {
+        "camera": "Over-the-shoulder shot moving across copper spools toward glowing oscilloscope circuitry",
+        "lighting": "Warm desk lamp pool contrasting cool 1970s laboratory fluorescent fill",
+        "environment_motion": "Live oscilloscope waveform pulses and subtle solder smoke wisp",
+        "character_action": "Cable engineer inspects a circuit board and turns a frequency dial",
+        "emotional_beat": "Quiet pioneering ambition",
+        "sound_design": "Subtle analog radio tuning sweep and quiet lab ambience"
+      }
+    },
+    {
+      "id": "s08_gsm_focus_decision",
+      "chapter_id": "ch4_mobile_boom",
+      "seconds": 55,
+      "shot_type": "object_closeup",
+      "visual_kind": "illustrative_recreation",
+      "label": "Illustrative recreation",
+      "character_ids": ["mobile_engineer"],
+      "hold_justification": "Macro workbench sequence showing hands assembling PCB and powering up a generic keypad prototype",
+      "narration_mode": "offscreen",
+      "kind": "factual",
+      "claim_ids": ["c3"],
+      "narration": "1990s mein Nokia ne ek bold strategic faisla liya: purane non-telecom businesses ko bechkar poora focus telecommunications aur mobile phones par laga diya. GSM digital standard par bharosa karne ka yeh daanv bilkul sahi baitha.",
+      "speech_text": "1990s में Nokia ने एक bold strategic फैसला लिया। पुराने non-telecom businesses को छोड़कर पूरा focus telecommunications और mobile phones पर लगा दिया। GSM standard पर भरोसा करने का ये दाँव बिल्कुल सही बैठा।",
+      "direction": {
+        "camera": "Sweeping macro tabletop arc from etched green PCB to backlit keypad mobile prototype",
+        "lighting": "Warm tungsten drafting light cutting across dark slate ESD bench",
+        "environment_motion": "LCD signal bars illuminate smoothly; background oscilloscope trace glides",
+        "character_action": "Articulated engineer fingers press the navigation key to power up the prototype",
+        "emotional_beat": "Breakthrough momentum",
+        "sound_design": "Crisp tactile button click and warm ascending electronic pad"
+      }
+    },
+    {
+      "id": "s09_global_mobile_boom",
+      "chapter_id": "ch4_mobile_boom",
+      "seconds": 55,
+      "shot_type": "historical_map",
+      "visual_kind": "data_visualization",
+      "label": "Data visualization",
+      "character_ids": [],
+      "narration_mode": "offscreen",
+      "kind": "factual",
+      "claim_ids": ["c3"],
+      "narration": "Dekhte hi dekhte Nokia Finland se nikal kar poori duniya mein chha gaya. Bharat ho, Europe ho ya Africa — strong battery, majboot hardware aur aasan interface ne Nokia ko har ghar ka bharosemand naam bana diya.",
+      "speech_text": "देखते ही देखते Nokia Finland से निकलकर पूरी दुनिया में छा गया। भारत हो, Europe हो या Africa, strong hardware और आसान design ने Nokia को हर घर का भरोसेमंद नाम बना दिया।",
+      "direction": {
+        "camera": "Slow pull-back across stylized illustrated world map with radiating golden connectivity arcs",
+        "lighting": "Deep midnight navy map with glowing warm amber distribution arcs",
+        "environment_motion": "Animated signal arcs expand sequentially from Helsinki across continents",
+        "character_action": "No character; visualize global market expansion cleanly",
+        "emotional_beat": "Scale and global triumph",
+        "sound_design": "Uplifting rhythmic documentary score bed"
+      }
+    },
+    {
+      "id": "s10_ecosystem_disruption",
+      "chapter_id": "ch5_ecosystem_shift",
+      "seconds": 55,
+      "shot_type": "chart_visual",
+      "visual_kind": "data_visualization",
+      "label": "Data visualization",
+      "character_ids": [],
+      "narration_mode": "offscreen",
+      "kind": "factual",
+      "claim_ids": ["c4"],
+      "narration": "Lekin 2007 ke baad khel ke niyam achanak badal gaye. Ab competition sirf majboot hardware ya keypad phone ka nahi raha. Apple ke iOS aur Google ke Android ne game ko hardware se hata kar touch software aur app ecosystems par shift kar diya.",
+      "speech_text": "लेकिन 2007 के बाद खेल के नियम अचानक बदल गए। अब competition सिर्फ मजबूत hardware का नहीं रहा। Apple के iOS और Google के Android ने game को hardware से हटाकर touch software और app ecosystems पर shift कर दिया।",
+      "direction": {
+        "camera": "Controlled lateral push comparing standalone hardware pillar against interconnected app ecosystem loops",
+        "lighting": "Cool high-contrast slate lighting signaling competitive disruption",
+        "environment_motion": "Interconnected app nodes multiply smoothly around touch-platform rings",
+        "character_action": "No character; explain platform economics visually",
+        "emotional_beat": "Rising tension and clarity",
+        "sound_design": "Subtle tense low pulse and glassy digital chimes"
+      }
+    },
+    {
+      "id": "s11_2011_microsoft_decision",
+      "chapter_id": "ch5_ecosystem_shift",
+      "seconds": 55,
+      "shot_type": "medium_action",
+      "visual_kind": "illustrative_recreation",
+      "label": "Illustrative recreation",
+      "character_ids": ["strategy_executive"],
+      "hold_justification": "Boardroom strategic analysis shot moving between ecosystem diagram and strategist's measured gesture",
+      "narration_mode": "offscreen",
+      "kind": "factual",
+      "claim_ids": ["c4"],
+      "narration": "2011 mein Nokia ne ek bada faisla liya — Android apnane ke bajay Microsoft ke saath Windows Phone partnership ki. Maqsad tha teesra majboot smartphone ecosystem khada karna. Par developers aur apps ki race mein iOS aur Android bahut aage nikal chuke the.",
+      "speech_text": "2011 में Nokia ने एक बड़ा फैसला लिया, Microsoft के साथ Windows Phone की partnership। मकसद था तीसरा मजबूत smartphone ecosystem खड़ा करना। पर developers और apps की race में iOS और Android बहुत आगे निकल चुके थे।",
+      "direction": {
+        "camera": "Slow lateral truck across glass strategy wall diagram to the fictional strategy executive",
+        "lighting": "Muted cool boardroom shadows with selective warm desk light",
+        "environment_motion": "Diagram blocks highlight competing ecosystem paths without corporate logos",
+        "character_action": "Executive glances across strategy diagram and makes a measured hand gesture",
+        "emotional_beat": "Strategic tension (illustrative, not attributed to any real individual)",
+        "sound_design": "Quiet ticking boardroom ambience and restrained bass tension"
+      }
+    },
+    {
+      "id": "s12_2014_verified_sale",
+      "chapter_id": "ch6_reinvention",
+      "seconds": 45,
+      "shot_type": "verified_evidence_card",
+      "visual_kind": "verified_evidence",
+      "label": "Verified historical source",
+      "character_ids": [],
+      "narration_mode": "offscreen",
+      "kind": "factual",
+      "claim_ids": ["c5"],
+      "narration": "April 2014 mein ek historical mod aaya. Nokia ne apna lagbhag poora Devices and Services business Microsoft ko bech diya. Bahut se logon ko laga ki Nokia ki kahani yahin khatam ho gayi — lekin sach bilkul alag tha.",
+      "speech_text": "April 2014 में एक ऐतिहासिक मोड़ आया। Nokia ने अपना लगभग पूरा Devices and Services business Microsoft को बेच दिया। बहुत से लोगों को लगा कि Nokia की कहानी यहीं खत्म हो गई, लेकिन सच बिल्कुल अलग था।",
+      "direction": {
+        "camera": "Calm deliberate settle onto verified April 2014 filing card with source citation",
+        "lighting": "High-contrast dark editorial card illumination with amber accent rule",
+        "environment_motion": "Headline and primary Nokia Newsroom source line animate cleanly",
+        "character_action": "No character; keep complete focus on verified transaction record",
+        "emotional_beat": "Turning point and surprise pivot",
+        "sound_design": "Deep resonant documentary chord resolving into calm clarity"
+      }
+    },
+    {
+      "id": "s13_2016_network_reinvention",
+      "chapter_id": "ch6_reinvention",
+      "seconds": 55,
+      "shot_type": "wide_establishing",
+      "visual_kind": "illustrative_recreation",
+      "label": "Illustrative recreation",
+      "character_ids": [],
+      "narration_mode": "offscreen",
+      "kind": "factual",
+      "claim_ids": ["c6", "c7"],
+      "narration": "Consumer phone business chhodne ke baad Nokia ne apni poori taqat B2B telecom infrastructure par laga di. January 2016 mein Alcatel-Lucent ke saath combine hokar, Nokia ne Mobile Networks, Fixed Broadband, IP Optical routing aur famous Bell Labs ko ek saath joda.",
+      "speech_text": "Consumer phone business छोड़ने के बाद Nokia ने अपनी पूरी ताकत B2B telecom infrastructure पर लगा दी। January 2016 में Alcatel-Lucent के साथ combine होकर, Nokia ने global networks और मशहूर Bell Labs को एक साथ जोड़ा।",
+      "direction": {
+        "camera": "Sweeping panoramic glide across illustrated modern Nordic telecom towers and fiber backbone",
+        "lighting": "Crisp blue twilight horizon illuminated by warm golden network light trails",
+        "environment_motion": "Animated fiber-optic pulses flowing smoothly between towers and data hubs",
+        "character_action": "No character; showcase modern B2B infrastructure scale",
+        "emotional_beat": "Renewal and resilience",
+        "sound_design": "Warm atmospheric synth swell and clean modern hum"
+      }
+    },
+    {
+      "id": "s14_closing_lessons",
+      "chapter_id": "ch7_lessons",
+      "seconds": 50,
+      "shot_type": "medium_closeup",
+      "visual_kind": "illustrative_recreation",
+      "label": "Illustrative recreation",
+      "character_ids": ["mobile_engineer"],
+      "hold_justification": "Closing reflective medium-close beat summarizing the three strategic lessons with gradual pull-back",
+      "narration_mode": "offscreen",
+      "kind": "commentary",
+      "claim_ids": [],
+      "narration": "Nokia ki 150 saal ki kahani humein teen bade sabak deti hai. Pehla: aaj ki jeet kal ki guarantee nahi hoti. Doosra: jab industry product se ecosystem mein badle, toh sirf hardware kaafi nahi. Aur teesra: sahi waqt par khud ko reinvent karna hi long-term survival ka raaz hai.",
+      "speech_text": "Nokia की 150 साल की कहानी हमें तीन बड़े सबक देती है। पहला, आज की जीत कल की guarantee नहीं होती। दूसरा, जब industry product से ecosystem में बदले, तो सिर्फ hardware काफी नहीं। और तीसरा, सही वक्त पर खुद को reinvent करना ही असली survival का राज़ है।",
+      "direction": {
+        "camera": "Controlled lateral truck-right with slow closing pull-back into warm-cool horizon balance",
+        "lighting": "Balanced cool lab cyan and warm amber key light",
+        "environment_motion": "Subtle shifting network light nodes in shallow bokeh",
+        "character_action": "Engineer lifts gaze thoughtfully toward the horizon as scene fades cleanly",
+        "emotional_beat": "Reflective wisdom and memorable close",
+        "sound_design": "Warm resolving acoustic piano & strings fade-out"
+      }
+    }
+  ]
+}

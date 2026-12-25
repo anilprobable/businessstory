@@ -1,0 +1,205 @@
+{
+  "schema_version": "v1.2",
+  "company": "Nokia",
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Nokia Form 20-F 2015 — General facts on Nokia",
+      "publisher": "Nokia Corporation",
+      "url": "https://www.nokia.com/system/files/files/nokia_form_20-f_2015_uk.pdf#page=128"
+    },
+    {
+      "id": "s2",
+      "title": "Nokia Annual Report 2021 — Our history",
+      "publisher": "Nokia Corporation",
+      "url": "https://www.nokia.com/sites/default/files/2022-03/Nokia_Annual_Report_2021.pdf#page=24"
+    },
+    {
+      "id": "s3",
+      "title": "Nokia completes sale of substantially all of its Devices & Services business to Microsoft",
+      "publisher": "Nokia Newsroom",
+      "url": "https://www.nokia.com/newsroom/nokia-completes-sale-of-substantially-all-of-its-devices--services-business-to-microsoft/"
+    },
+    {
+      "id": "s4",
+      "title": "Nokia celebrates first day of combined operations with Alcatel-Lucent",
+      "publisher": "Nokia Newsroom",
+      "url": "https://www.nokia.com/newsroom/nokia-celebrates-first-day-of-combined-operations-with-alcatel-lucent/"
+    },
+    {
+      "id": "s5",
+      "title": "Nokia Annual Report 2016 — Form 20-F Business Overview",
+      "publisher": "Nokia Corporation",
+      "url": "https://www.nokia.com/sites/default/files/2018-09/nokia_ar16_en.pdf"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "statement": "Nokia began in 1865 when mining engineer Fredrik Idestam established a wood pulp mill for paper manufacturing in Finland, later expanding to the Nokianvirta river near the town of Nokia.",
+      "evidence_note": "Documented in Nokia Form 20-F and Annual Report corporate history sections.",
+      "classification": "verified_fact",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c2",
+      "statement": "In 1967, Nokia Ab merged with Finnish Rubber Works and Finnish Cable Works to form the modern Nokia Corporation, spanning forestry, rubber, cables, and emerging electronics.",
+      "evidence_note": "Documented in Nokia corporate history filings.",
+      "classification": "verified_fact",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c3",
+      "statement": "During the 1980s and 1990s, Nokia divested legacy industrial units and focused capital on telecommunications infrastructure and mobile phones, becoming widely known globally as a mobile phone leader.",
+      "evidence_note": "Documented in Nokia historical overview in annual reports.",
+      "classification": "verified_fact",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c4",
+      "statement": "In the late 2000s, smartphone competition shifted from standalone hardware to touch-first software and app ecosystems led by iOS and Android.",
+      "evidence_note": "Described in Nokia Form 20-F competitive risk and strategy history.",
+      "classification": "verified_fact",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c5",
+      "statement": "In 2011, Nokia partnered with Microsoft to adopt Windows Phone as its primary smartphone ecosystem in an effort to compete against iOS and Android.",
+      "evidence_note": "Documented in Nokia Form 20-F and Annual Report history.",
+      "classification": "verified_fact",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c6",
+      "statement": "In April 2014, Nokia completed the sale of substantially all of its Devices & Services business to Microsoft.",
+      "evidence_note": "Official Nokia transaction completion release and Form 20-F.",
+      "classification": "verified_fact",
+      "source_ids": ["s1", "s3"]
+    },
+    {
+      "id": "c7",
+      "statement": "In January 2016, Nokia began combined operations with Alcatel-Lucent, uniting mobile, fixed, IP/optical network infrastructure and Bell Labs research under Nokia.",
+      "evidence_note": "Official Nokia Newsroom announcement and Nokia 2016 Annual Report.",
+      "classification": "verified_fact",
+      "source_ids": ["s4", "s5"]
+    },
+    {
+      "id": "c8",
+      "statement": "Rather than disappearing after exiting consumer mobile phone manufacturing, Nokia reinvented itself around global telecom network infrastructure and patent/technology licensing (Nokia Technologies).",
+      "evidence_note": "Supported by Nokia 2016 and 2021 Annual Reports detailing business group structure.",
+      "classification": "verified_fact",
+      "source_ids": ["s2", "s5"]
+    },
+    {
+      "id": "c9",
+      "statement": "Nokia's 150-year arc illustrates that long-term survival in technology requires shifting core business models when industry value migrates from hardware to software ecosystems or infrastructure.",
+      "evidence_note": "Analytical synthesis grounded in Nokia's documented pivots across 1865, 1967, 1990s, 2011, 2014, and 2016.",
+      "classification": "analytical_interpretation",
+      "source_ids": ["s1", "s2", "s3", "s4"]
+    }
+  ],
+  "dimensions": {
+    "founder_and_background": {
+      "status": "supported",
+      "summary": "Founded by Finnish mining engineer Fredrik Idestam in 1865, later co-structured with statesman Leo Mechelin into Nokia Ab.",
+      "why_it_happened": "Idestam observed European groundwood pulp technology and saw an opportunity to leverage Finland's abundant timber and river hydropower.",
+      "claim_ids": ["c1"]
+    },
+    "origin_from_scratch": {
+      "status": "supported",
+      "summary": "Started as a single groundwood pulp mill in Tampere (1865) before adding a larger mill on the Nokianvirta river (1868).",
+      "why_it_happened": "Stronger hydropower at Nokianvirta allowed larger-scale paper pulp production than the original site.",
+      "claim_ids": ["c1"]
+    },
+    "initial_investment_and_funding": {
+      "status": "insufficient_public_evidence",
+      "summary": "Exact 1865 founding capital in modern currency is not audited in the attached modern filings; Nokia Ab was formed as a shared company in 1871 to scale capital.",
+      "why_it_happened": "Converting to a joint-stock structure enabled industrial expansion beyond a single founder's personal resources.",
+      "claim_ids": ["c1"]
+    },
+    "original_idea_and_opportunity": {
+      "status": "supported",
+      "summary": "Manufacturing paper pulp mechanically from abundant Nordic spruce wood rather than scarcer rag fibers.",
+      "why_it_happened": "Industrialization drove surging European demand for affordable newsprint and paper.",
+      "claim_ids": ["c1"]
+    },
+    "early_struggles_and_challenges": {
+      "status": "supported",
+      "summary": "Operating capital-intensive mills in a small domestic Nordic market required continuous diversification and industrial consolidation.",
+      "why_it_happened": "Resource-dependent industries faced cyclical demand, pushing Nordic industrial firms toward shared energy and multi-sector stability.",
+      "claim_ids": ["c1", "c2"]
+    },
+    "business_model": {
+      "status": "supported",
+      "summary": "Evolved across three eras: resource/industrial manufacturing (1865–1967) → high-volume consumer mobile devices + telecom gear (1990s–2013) → B2B telecom network infrastructure + IP patent licensing (2014–present).",
+      "why_it_happened": "Each major restructuring shifted capital away from low-margin or commoditizing sectors toward higher-leverage global platforms.",
+      "claim_ids": ["c2", "c3", "c8"]
+    },
+    "strategic_decisions_and_reasoning": {
+      "status": "supported",
+      "summary": "Key pivots: 1967 three-way industrial merger, 1990s divestment of non-telecom businesses, 2011 Windows Phone alliance, 2014 sale of Devices & Services to Microsoft, and 2016 Alcatel-Lucent acquisition.",
+      "why_it_happened": "Management repeatedly made bold portfolio bets to achieve global scale—succeeding dramatically in GSM hardware, falling short in smartphone app ecosystems, and recovering via telecom infrastructure scale.",
+      "claim_ids": ["c2", "c3", "c5", "c6", "c7"]
+    },
+    "growth_and_expansion": {
+      "status": "supported",
+      "summary": "Expanded from Finland's local timber/cable markets to global leadership in GSM/mobile handsets and later end-to-end telecom networks across 100+ countries.",
+      "why_it_happened": "Early commitment to open digital cellular standards (GSM) let Nokia export standardized handsets and base stations worldwide.",
+      "claim_ids": ["c3", "c7"]
+    },
+    "revenue_profitability_and_market_share": {
+      "status": "supported",
+      "summary": "Nokia grew into the world's most recognized mobile phone brand before losing smartphone market share to iOS and Android ecosystems, then rebuilding scale via its €15.6B-class Alcatel-Lucent network combination.",
+      "why_it_happened": "Detailed annual revenue tables should be pulled directly from audited Form 20-F statements for any numeric chart without estimating.",
+      "claim_ids": ["c3", "c4", "c7"]
+    },
+    "competition": {
+      "status": "supported",
+      "summary": "Competed initially with legacy handset makers, then faced transformative ecosystem competition from Apple (iOS) and Google (Android), and today competes in telecom network equipment.",
+      "why_it_happened": "Smartphone competition stopped being purely about battery life and hardware durability and became about third-party app ecosystems and touch operating systems.",
+      "claim_ids": ["c4", "c5", "c8"]
+    },
+    "innovation_and_turning_points": {
+      "status": "supported",
+      "summary": "Cable works electronics R&D (1960s), GSM digital cellular focus (1990s), smartphone ecosystem disruption (2007–2011), and integration of Bell Labs (2016).",
+      "why_it_happened": "Technological inflections rewarded companies that aligned engineering strength with emerging global standards.",
+      "claim_ids": ["c2", "c3", "c4", "c7"]
+    },
+    "business_boom": {
+      "status": "supported",
+      "summary": "Late 1990s and 2000s global mobile phone dominance turned Nokia into an everyday household name across emerging and developed markets alike.",
+      "why_it_happened": "Reliable hardware engineering, wide product segmentation, and deep global retail distribution created unmatched brand trust.",
+      "claim_ids": ["c3"]
+    },
+    "mistakes_and_strategic_failures": {
+      "status": "supported",
+      "summary": "Slow transition from legacy software platforms to modern touch-first smartphone ecosystems, followed by betting exclusively on Windows Phone rather than capturing Android's developer momentum.",
+      "why_it_happened": "Hardware-centric organizational strengths made software platform reinvention harder while competing ecosystems scaled rapidly.",
+      "claim_ids": ["c4", "c5"]
+    },
+    "downfall_if_applicable": {
+      "status": "supported",
+      "summary": "Nokia's consumer Devices & Services unit declined sharply under iOS/Android competition and was sold to Microsoft in April 2014; however, Nokia Corporation itself did not collapse.",
+      "why_it_happened": "Separating consumer handsets from the corporate balance sheet prevented handset losses from dragging down the profitable networks and patent businesses.",
+      "claim_ids": ["c5", "c6", "c8"]
+    },
+    "recovery_and_reinvention": {
+      "status": "supported",
+      "summary": "Post-2014, Nokia refocused on B2B telecom infrastructure, completed the Alcatel-Lucent acquisition in January 2016, gained Bell Labs, and monetized patents via Nokia Technologies.",
+      "why_it_happened": "Global mobile data and 4G/5G/fiber buildouts created durable enterprise demand where Nokia's deep radio and routing IP remained competitive.",
+      "claim_ids": ["c7", "c8"]
+    },
+    "current_business_position": {
+      "status": "supported",
+      "summary": "Nokia operates globally as a B2B telecommunications network technology and IP licensing company spanning Mobile Networks, Fixed/Network Infrastructure, Cloud/Network Services, and Nokia Technologies.",
+      "why_it_happened": "Strategic exit from consumer handsets allowed Nokia to survive and compete in critical global connectivity infrastructure.",
+      "claim_ids": ["c7", "c8"]
+    },
+    "important_business_lessons": {
+      "status": "supported",
+      "summary": "1) Past leadership does not protect against platform shifts. 2) Competition often moves from product to ecosystem. 3) Knowing when to divest a declining core can save the company for its next chapter.",
+      "why_it_happened": "Nokia's real history is not a simplistic failure story—it is a 150-year study in reinvention, ecosystem blindness, and strategic survival.",
+      "claim_ids": ["c6", "c8", "c9"]
+    }
+  }
+}

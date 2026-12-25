@@ -1,9 +1,26 @@
-"""V1.0 offline preproduction validator and review exporter."""
+"""BusinessStory V1.2 CLI — research, screenplay, Gemini TTS auditions, casting, and 2D cinema pipeline."""
 import argparse
 import json
 import shutil
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from engine.audio import DEFAULT_VOICE
+from engine.casting import build_cast_registry, validate_cast_continuity
+from engine.pipeline import (
+    PipelineBlockedError,
+    collect_dependency_versions,
+    run_v11_audition,
+)
+from engine.preview import run_v11_cinematic_preview
+from engine.research import ResearchBlockedError, export_research_report
+from engine.screenplay import ScreenplayBlockedError, export_documentary_deliverables
+from engine.tts import (
+    DEFAULT_AUDITION_VOICES,
+    GEMINI_TTS_DEFAULT_MODEL,
+    resolve_gemini_api_key,
+    run_v12_voice_auditions,
+)
 
 VISUALS = {"character", "illustration", "timeline", "evidence", "chart"}
 DIRECTION_FIELDS = ("camera", "lighting", "environment_motion", "character_action", "emotional_beat")
@@ -126,28 +143,177 @@ def prepare(pack, out):
     (out / "timeline.json").write_text(json.dumps({"status":"PREPRODUCTION_ONLY", "duration_seconds":cursor,
         "title":pack["title"],"visual_style":pack["visual_style"],"character_policy":pack["character_policy"],"characters":pack["characters"],"scenes":timeline,"claims":pack["claims"],"sources":pack["sources"]},
         ensure_ascii=False, indent=2), encoding="utf-8")
+    cast_registry = build_cast_registry(pack)
+    (out / "cast_registry.json").write_text(json.dumps(cast_registry, ensure_ascii=False, indent=2), encoding="utf-8")
     return cursor
 
 def main():
-    p = argparse.ArgumentParser()
+    p = argparse.ArgumentParser(description="BusinessStory AI Studio — V1.1 Cinematic 2D Storytelling Engine")
     sub = p.add_subparsers(dest="command", required=True)
-    sub.add_parser("doctor")
-    build = sub.add_parser("prepare")
+    sub.add_parser("doctor", help="Check local dependencies and recorded versions")
+
+    build = sub.add_parser("prepare", help="Validate episode pack and export preproduction review + cast registry")
     build.add_argument("pack", type=Path)
     build.add_argument("--out", type=Path, required=True)
+
+    cast_cmd = sub.add_parser("cast", help="Run story-driven Casting Agent and continuity checks")
+    cast_cmd.add_argument("pack", type=Path)
+    cast_cmd.add_argument("--out", type=Path, required=True)
+
+    aud = sub.add_parser("audition", help="Run V1.1 10–15s cinematic 2D audition render, voice, FFmpeg mux & FFprobe check")
+    aud.add_argument("pack", type=Path)
+    aud.add_argument("--scene", default="origin", help="Scene id to audition (default: origin)")
+    aud.add_argument("--out", type=Path, required=True)
+    aud.add_argument("--voice", default=DEFAULT_VOICE, help=f"Neural Hinglish voice (default: {DEFAULT_VOICE})")
+    aud.add_argument("--audio-file", type=Path, default=None, help="Optional operator-supplied narration audio file")
+    aud.add_argument("--no-render", action="store_true", help="Prepare cast, voice, and props without running Remotion")
+    aud.add_argument("--force-rerender", action="store_true", help="Bypass cached Remotion video render")
+
+    prev = sub.add_parser("preview", help="Render upgraded 30–60s multi-shot Nokia cinematic 2D preview")
+    prev.add_argument("pack", type=Path)
+    prev.add_argument("--out", type=Path, required=True)
+    prev.add_argument("--voice", default=DEFAULT_VOICE, help=f"Neural Hinglish voice (default: {DEFAULT_VOICE})")
+    prev.add_argument("--no-render", action="store_true", help="Synthesize per-shot narration and props only")
+    prev.add_argument("--force-rerender", action="store_true", help="Bypass cached per-shot Remotion renders")
+
+    va = sub.add_parser("voice-audition", help="Quality Gate 3: Diagnose prior narration and run fresh Gemini TTS voice auditions")
+    va.add_argument("--out", type=Path, required=True)
+    va.add_argument("--voices", nargs="+", default=list(DEFAULT_AUDITION_VOICES), help="Gemini male voices (default: Achird Charon Orus)")
+    va.add_argument("--model", default=GEMINI_TTS_DEFAULT_MODEL, help=f"Gemini TTS model (default: {GEMINI_TTS_DEFAULT_MODEL})")
+
+    res = sub.add_parser("research", help="Quality Gate 1: Validate 17-dimension business research pack and export evidence report")
+    res.add_argument("pack", type=Path)
+    res.add_argument("--out", type=Path, required=True)
+
+    sp = sub.add_parser("screenplay", help="Quality Gate 2: Validate 10–15 min documentary screenplay and export SRT/YouTube deliverables")
+    sp.add_argument("pack", type=Path)
+    sp.add_argument("--out", type=Path, required=True)
+
     a = p.parse_args()
+    repo_root = Path(__file__).resolve().parent
+
     if a.command == "doctor":
         for name in ("python", "node", "npm", "blender", "ffmpeg", "ffprobe", "git"):
             print(f"{name}: {shutil.which(name) or 'NOT ON PATH'}")
+        deps = collect_dependency_versions(repo_root)
+        api_key, key_src = resolve_gemini_api_key(repo_root)
+        print(f"browser_executable: {deps['browser_executable']}")
+        print(f"edge_tts: {deps['edge_tts']}")
+        print(f"remotion: {deps['remotion']}")
+        print(f"gemini_api_key: {'CONFIGURED (' + key_src + ')' if api_key else 'NOT CONFIGURED (set GEMINI_API_KEY in .env)'}")
         return 0
-    try:
-        pack = json.loads(a.pack.read_text(encoding="utf-8"))
-        seconds = prepare(pack, a.out)
-    except (ValueError, OSError, TypeError, KeyError) as exc:
-        print(f"BLOCKED: {exc}")
-        return 1
-    print(f"PREPRODUCTION_ONLY: {seconds}s planned; review at {a.out}")
-    return 0
+
+    if a.command == "prepare":
+        try:
+            pack = json.loads(a.pack.read_text(encoding="utf-8"))
+            seconds = prepare(pack, a.out)
+        except (ValueError, OSError, TypeError, KeyError) as exc:
+            print(f"BLOCKED: {exc}")
+            return 1
+        print(f"PREPRODUCTION_ONLY: {seconds}s planned; review at {a.out}")
+        return 0
+
+    if a.command == "cast":
+        try:
+            pack = json.loads(a.pack.read_text(encoding="utf-8"))
+            errors = validate(pack)
+            if errors:
+                raise ValueError("\n".join(errors))
+            registry = build_cast_registry(pack)
+            cont_errors = validate_cast_continuity(pack, registry)
+            if cont_errors:
+                raise ValueError("\n".join(cont_errors))
+            a.out.mkdir(parents=True, exist_ok=True)
+            out_file = a.out / "cast_registry.json"
+            out_file.write_text(json.dumps(registry, ensure_ascii=False, indent=2), encoding="utf-8")
+        except (ValueError, OSError, TypeError, KeyError) as exc:
+            print(f"BLOCKED: {exc}")
+            return 1
+        print(f"CAST_READY: {len(registry['cast'])} episode-specific characters verified; saved to {out_file}")
+        return 0
+
+    if a.command == "audition":
+        try:
+            pack = json.loads(a.pack.read_text(encoding="utf-8"))
+            errors = validate(pack)
+            if errors:
+                raise PipelineBlockedError("\n".join(errors))
+            result = run_v11_audition(
+                pack=pack,
+                scene_id=a.scene,
+                out_dir=a.out,
+                repo_root=repo_root,
+                voice=a.voice,
+                audio_file=a.audio_file,
+                render_video=not a.no_render,
+                force_rerender=a.force_rerender,
+            )
+        except (PipelineBlockedError, ValueError, OSError, TypeError, KeyError) as exc:
+            print(f"BLOCKED: {exc}")
+            return 1
+        print(f"{result['status']}: {result['output_mp4'] or result['review_path']}")
+        print(f"Review package: {result['review_path']}")
+        return 0
+
+    if a.command == "preview":
+        try:
+            pack = json.loads(a.pack.read_text(encoding="utf-8"))
+            errors = validate(pack)
+            if errors:
+                raise PipelineBlockedError("\n".join(errors))
+            result = run_v11_cinematic_preview(
+                pack=pack,
+                out_dir=a.out,
+                repo_root=repo_root,
+                voice=a.voice,
+                render_video=not a.no_render,
+                force_rerender=a.force_rerender,
+            )
+        except (PipelineBlockedError, ValueError, OSError, TypeError, KeyError) as exc:
+            print(f"BLOCKED: {exc}")
+            return 1
+        print(f"{result['status']}: {result['output_mp4'] or result['review_path']}")
+        print(f"Review package: {result['review_path']}")
+        return 0
+
+    if a.command == "voice-audition":
+        result = run_v12_voice_auditions(
+            out_dir=a.out,
+            repo_root=repo_root,
+            voices=tuple(a.voices),
+            model=a.model,
+            bypass_cache=True,
+        )
+        print(f"{result['status']}: {result['review_path']}")
+        if result["errors"]:
+            for err in result["errors"]:
+                print(f"BLOCKED [{err['voice_id']}]: {err['error']}")
+            return 1
+        return 0
+
+    if a.command == "research":
+        try:
+            pack = json.loads(a.pack.read_text(encoding="utf-8"))
+            report = export_research_report(pack, a.out)
+        except (ResearchBlockedError, ValueError, OSError, KeyError) as exc:
+            print(f"BLOCKED: {exc}")
+            return 1
+        print(f"READY_FOR_RESEARCH_REVIEW: {report}")
+        return 0
+
+    if a.command == "screenplay":
+        try:
+            pack = json.loads(a.pack.read_text(encoding="utf-8"))
+            artifacts = export_documentary_deliverables(pack, a.out)
+        except (ScreenplayBlockedError, ValueError, OSError, KeyError) as exc:
+            print(f"BLOCKED: {exc}")
+            return 1
+        print(f"READY_FOR_SCREENPLAY_REVIEW ({artifacts['planned_seconds']}s): {artifacts['screenplay_md']}")
+        print(f"Subtitles SRT: {artifacts['subtitles_srt']}")
+        print(f"YouTube Package: {artifacts['youtube_package_md']}")
+        return 0
+
+    return 1
 
 if __name__ == "__main__":
     raise SystemExit(main())

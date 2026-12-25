@@ -1,0 +1,40 @@
+name: BusinessStory CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python test dependencies
+        run: pip install requests
+
+      - name: Run Python unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Verify Gate 1 & Gate 2 packs offline
+        run: |
+          python studio.py research episodes/nokia_research.json --out output/ci_research
+          python studio.py screenplay episodes/nokia_full_documentary.json --out output/ci_screenplay
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Remotion deps and typecheck
+        working-directory: remotion
+        run: |
+          npm ci || npm install --no-audit --no-fund
+          npm run typecheck
