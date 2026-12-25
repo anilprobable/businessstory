@@ -185,20 +185,30 @@ export const MobileEngineerMediumArt: React.FC<{ pose: EngineerPose; prefix: str
             strokeLinecap="round"
           />
 
-          {/* Sculpted Nose */}
+        {/* Sculpted Nose with Rembrandt Shadow Plane & Warm Rim */}
           <path
-            d={`M 984 446 L ${(990 + turn * 10).toFixed(1)} 534 Q 980 544 966 538`}
+            d={`M 986 446 L ${(1004 + turn * 10).toFixed(1)} 534 L 976 544 L 976 454 Z`}
+            fill="#825E4C"
+            opacity="0.38"
+          />
+          <path
+            d={`M 966 534 C 976 544, ${(996 + turn * 8).toFixed(1)} 544, ${(1008 + turn * 10).toFixed(1)} 534`}
             fill="none"
-            stroke="#6C4E3E"
-            strokeWidth="3.6"
+            stroke="#5E4032"
+            strokeWidth="3.2"
             strokeLinecap="round"
           />
           <path
             d={`M 992 454 L ${(997 + turn * 8).toFixed(1)} 524`}
             stroke="#FFE5C2"
-            strokeWidth="4.5"
+            strokeWidth="5"
             strokeLinecap="round"
-            opacity="0.48"
+            opacity="0.52"
+          />
+          {/* Subtle cheekbone shadow & cross-hatch depth */}
+          <path
+            d="M 852 490 C 874 510, 892 558, 912 608 C 884 592, 864 554, 852 490 Z"
+            fill={`url(#${prefix}_hatchShadow)`}
           />
 
           {/* Calm Thoughtful Closed Mouth (NO lip-sync) */}

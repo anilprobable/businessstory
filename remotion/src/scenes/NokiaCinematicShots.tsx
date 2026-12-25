@@ -144,18 +144,29 @@ export const Shot01WideEstablishingMill: React.FC<ShotProps> = ({ recreationLabe
               <stop offset="100%" stopColor="#F7DCB0" stopOpacity="0" />
             </linearGradient>
           </defs>
+          {/* Distant hazy Nordic hills */}
           <path
-            d="M -220 660 L -80 560 L 40 595 L 150 515 L 260 578 L 390 500 L 520 568 L 680 520 L 820 582 L 990 518 L 1160 570 L 1340 505 L 1520 568 L 1720 512 L 1940 575 L 2160 530 L 2160 1080 L -220 1080 Z"
-            fill="#2E3D4B"
-            opacity="0.82"
+            d="M -220 675 Q 140 530 480 595 T 1180 565 T 1860 585 L 2160 555 L 2160 1080 L -220 1080 Z"
+            fill="#2B3B4B"
+            opacity="0.78"
           />
-          <path
-            d="M -220 700 L -40 595 L 35 640 L 120 555 L 210 635 L 310 565 L 405 642 L 515 572 L 620 648 L 760 575 L 890 645 L 1050 578 L 1220 650 L 1400 582 L 1590 648 L 1780 580 L 2140 655 L 2140 1080 L -220 1080 Z"
-            fill="#1D2730"
-          />
+          {/* Layered organic Finnish spruce forest silhouettes (hundreds of needle spires, zero flat triangles) */}
+          <g fill="#19242D">
+            {Array.from({ length: 34 }, (_, i) => {
+              const tx = -140 + i * 68 + ((i * 23) % 24);
+              const th = 95 + ((i * 37) % 85);
+              const ty = 690 - th;
+              return (
+                <path
+                  key={i}
+                  d={`M ${tx} ${ty} L ${tx - 24} ${ty + th * 0.42} L ${tx - 12} ${ty + th * 0.4} L ${tx - 34} ${ty + th * 0.78} L ${tx - 18} ${ty + th * 0.76} L ${tx - 40} 725 L ${tx + 40} 725 L ${tx + 18} ${ty + th * 0.76} L ${tx + 34} ${ty + th * 0.78} L ${tx + 12} ${ty + th * 0.4} L ${tx + 24} ${ty + th * 0.42} Z`}
+                />
+              );
+            })}
+          </g>
           <g transform={`translate(${((t * 16) % 360 - 160).toFixed(1)}, 0)`}>
-            <ellipse cx="480" cy="610" rx="520" ry="52" fill="url(#s1Mist)" />
-            <ellipse cx="1420" cy="630" rx="560" ry="48" fill="url(#s1Mist)" />
+            <ellipse cx="480" cy="635" rx="540" ry="56" fill="url(#s1Mist)" />
+            <ellipse cx="1420" cy="648" rx="580" ry="52" fill="url(#s1Mist)" />
           </g>
         </svg>
       </ParallaxPlane>
@@ -257,15 +268,23 @@ export const Shot01WideEstablishingMill: React.FC<ShotProps> = ({ recreationLabe
               />
               <line x1={wx + 30} y1="460" x2={wx + 30} y2="590" stroke="#24160E" strokeWidth="4" />
               <line x1={wx} y1="528" x2={wx + 60} y2="528" stroke="#24160E" strokeWidth="4" />
-              {/* Warm amber reflection column shimmering in river water below */}
-              <rect
-                x={wx + 8}
-                y={738}
-                width={44}
-                height={120}
-                fill="#E8A44A"
-                opacity={(0.14 + Math.sin(t * 3 + idx) * 0.04).toFixed(3)}
-              />
+              {/* Shimmering horizontal broken-water golden reflection ripples below each arched window */}
+              {[0, 1, 2, 3, 4, 5].map((ri) => {
+                const ry = 748 + ri * 24;
+                const rw = 52 - ri * 4 + Math.sin(t * 4.2 + idx * 1.3 + ri) * 10;
+                const rxShift = Math.sin(t * 3.1 + ri * 1.7 + idx) * 8;
+                return (
+                  <ellipse
+                    key={ri}
+                    cx={(wx + 30 + rxShift).toFixed(1)}
+                    cy={ry}
+                    rx={Math.max(10, rw * 0.55).toFixed(1)}
+                    ry={(4.2 - ri * 0.35).toFixed(1)}
+                    fill="#F2B85E"
+                    opacity={(0.28 - ri * 0.036).toFixed(3)}
+                  />
+                );
+              })}
             </g>
           ))}
 
@@ -551,12 +570,31 @@ export const Shot02ObjectCloseupGrindstone: React.FC<ShotProps> = ({ recreationL
             <rect x="1340" y="495" width="420" height="62" fill="#4E4740" stroke="#181412" strokeWidth="4" />
           </g>
 
-          {/* Cascades of Fresh Creamy Wood-Pulp Ribbons Pouring Down from Contact Line */}
-          <path
-            d={`M 970 545 C 1020 620, 1010 730, 995 855 L 915 855 C 930 735, 938 625, 955 545 Z`}
-            fill="url(#s2PulpFlow)"
-            opacity="0.92"
-          />
+          {/* Cascades of Fresh Creamy Fibrous Wood-Pulp Ribbons + Frothy Steam Pouring Off Grindstone */}
+          <g>
+            <path
+              d={`M 968 525 C 1018 595, 1022 718, 1002 858 L 908 858 C 928 730, 938 615, 954 532 Z`}
+              fill="url(#s2PulpFlow)"
+              opacity="0.92"
+            />
+            <path
+              d={`M 956 548 C 986 628, 982 732, 968 856 L 934 856 C 946 738, 954 635, 946 552 Z`}
+              fill="#FFF8EA"
+              opacity="0.62"
+            />
+            {/* Frothy splash cloud where pulp hits trough */}
+            {[0, 1, 2, 3].map((fi) => (
+              <ellipse
+                key={fi}
+                cx={(915 + fi * 32 + Math.sin(t * 7 + fi) * 6).toFixed(1)}
+                cy={(842 + (fi % 2) * 8).toFixed(1)}
+                rx={(26 + (fi % 2) * 12).toFixed(1)}
+                ry="14"
+                fill="#F7EFE0"
+                opacity="0.72"
+              />
+            ))}
+          </g>
 
           {/* Backlit Flying Water Droplets & Golden Spruce Wood Fibers */}
           <g>
@@ -1233,32 +1271,68 @@ export const Shot05ObjectCloseupHandsetLab: React.FC<ShotProps> = ({ recreationL
             )}
           </g>
 
-          {/* === REALISTIC ARTICULATED ENGINEER HAND ENTERING FRAME TO TEST & POSITION HANDSET === */}
+          {/* === REALISTIC ARTICULATED 5-FINGER ENGINEER HAND ENTERING FRAME TO TEST HANDSET === */}
           <g transform={`translate(${(1055 + handOffsetX).toFixed(1)}, ${(590 + handOffsetY).toFixed(1)})`}>
-            {/* Forearm & Slate Sweater Cuff */}
-            <path d="M 145 -80 L 490 -240 L 560 -95 L 210 65 Z" fill="#2A4054" />
-            <path d="M 145 -80 L 490 -240 L 560 -95 L 210 65 Z" fill="url(#s5_woolWeave)" />
-            {/* Realistic Sculpted Hand & Articulated Fingers */}
+            {/* Soft Cast Hand Shadow on Workbench & Phone */}
+            <ellipse cx="45" cy="78" rx="135" ry="52" fill="#06090D" opacity="0.45" filter="url(#s5_softBokeh)" />
+            {/* Forearm & Textured Slate Knit Sweater Cuff */}
+            <path d="M 162 -76 L 510 -248 L 580 -104 L 222 64 Z" fill="#2A4054" />
+            <path d="M 162 -76 L 510 -248 L 580 -104 L 222 64 Z" fill="url(#s5_woolWeave)" />
+            <path d="M 155 -80 L 198 -98 L 245 48 L 202 66 Z" fill="#3B556C" stroke="#182633" strokeWidth="2.5" />
+            {/* Wrist & Sculpted Dorsal Palm with Warm Lamp Highlight */}
             <path
-              d="M 170 -65 C 102 -54, 48 -28, 12 4 C -10 24, -14 58, 16 74 C 52 92, 124 88, 185 56 Z"
+              d="M 178 -62 C 115 -56, 56 -32, 16 -2 C -8 18, -10 56, 22 76 C 64 98, 134 86, 198 52 Z"
               fill="#DFB18D"
             />
-            {/* Extended Index Finger Pressing Navigation Key */}
+            <path d="M 150 -44 C 102 -36, 56 -16, 26 8" fill="none" stroke="#F7D3B0" strokeWidth="7" strokeLinecap="round" opacity="0.42" />
+            {/* Extended Articulated Index Finger Pressing Navigation Key */}
             <path
-              d="M 32 -6 C -18 -20, -68 -18, -96 -6 C -112 2, -108 26, -86 30 C -44 38, 4 30, 44 22 Z"
+              d="M 38 -12 C -14 -28, -68 -24, -100 -10 C -114 -2, -110 20, -88 24 C -46 32, 4 24, 48 16 Z"
               fill="#EBC09B"
               stroke="#7A523B"
-              strokeWidth="2"
-            />
-            {/* Fingernail highlight */}
-            <ellipse cx="-92" cy="10" rx="11" ry="8" fill="#F5D7BD" opacity="0.72" />
-            {/* Supporting Middle Finger & Thumb */}
-            <path
-              d="M 24 38 C -16 42, -52 54, -64 70 C -72 82, -56 96, -34 94 C 6 90, 42 78, 72 68 Z"
-              fill="#CFA07C"
-              stroke="#744D38"
               strokeWidth="1.8"
             />
+            <line x1="-54" y1="-12" x2="-48" y2="14" stroke="#A67456" strokeWidth="1.8" opacity="0.55" />
+            <ellipse cx="-95" cy="5" rx="10" ry="6.5" fill="#F6DCC4" opacity="0.78" />
+            {/* Curled Middle Finger */}
+            <path
+              d="M 36 22 C -8 24, -46 34, -64 48 C -72 56, -58 72, -36 70 C 4 66, 38 56, 68 48 Z"
+              fill="#D8A782"
+              stroke="#744D38"
+              strokeWidth="1.6"
+            />
+            {/* Curled Ring & Pinky Fingers Adding Natural Anatomical Depth */}
+            <path
+              d="M 46 48 C 12 52, -22 62, -34 74 C -40 82, -26 94, -4 92 C 28 88, 56 76, 84 68 Z"
+              fill="#C79470"
+              stroke="#684330"
+              strokeWidth="1.5"
+            />
+            {/* Supporting Thumb Underneath */}
+            <path
+              d="M 68 68 C 46 82, 22 98, 34 112 C 48 124, 90 108, 134 82 Z"
+              fill="#B88462"
+              stroke="#5E3C2B"
+              strokeWidth="1.5"
+            />
+          </g>
+
+          {/* Subtle Business Visual Intelligence Evolution Strip (1865 -> 1967 -> 1990s) */}
+          <g transform="translate(88, 128)" opacity={eraOpacity.toFixed(3)}>
+            <rect x="0" y="0" width="540" height="66" rx="8" fill="rgba(12, 18, 26, 0.78)" stroke="rgba(122, 196, 230, 0.35)" strokeWidth="1.5" />
+            <line x1="58" y1="33" x2="482" y2="33" stroke="#3D5970" strokeWidth="3" />
+            <line x1="58" y1="33" x2={58 + 424 * Math.min(1, t / 2.6)} y2="33" stroke="#7AC4E6" strokeWidth="3.5" />
+            {[
+              { x: 58, yr: "1865", lbl: "Pulp Mill", active: true },
+              { x: 268, yr: "1967", lbl: "Nokia Corp.", active: t > 0.9 },
+              { x: 482, yr: "1990s", lbl: "Mobile Boom", active: t > 1.8 },
+            ].map((node) => (
+              <g key={node.yr}>
+                <circle cx={node.x} cy="33" r="8" fill={node.active ? "#E5B463" : "#253445"} stroke="#F4ECE0" strokeWidth="2" />
+                <text x={node.x} y="19" textAnchor="middle" fill="#F0C77B" fontSize="14" fontWeight="700" fontFamily="Georgia, serif">{node.yr}</text>
+                <text x={node.x} y="56" textAnchor="middle" fill="#CFDCE8" fontSize="13" fontFamily="'Segoe UI', sans-serif">{node.lbl}</text>
+              </g>
+            ))}
           </g>
         </svg>
       </ParallaxPlane>

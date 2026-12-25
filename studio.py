@@ -12,7 +12,11 @@ from engine.pipeline import (
     collect_dependency_versions,
     run_v11_audition,
 )
-from engine.preview import run_v11_cinematic_preview
+from engine.preview import (
+    APPROVED_PREVIEW_MODEL,
+    APPROVED_PREVIEW_VOICE,
+    run_v11_cinematic_preview,
+)
 from engine.research import ResearchBlockedError, export_research_report
 from engine.screenplay import ScreenplayBlockedError, export_documentary_deliverables
 from engine.tts import (
@@ -169,12 +173,14 @@ def main():
     aud.add_argument("--no-render", action="store_true", help="Prepare cast, voice, and props without running Remotion")
     aud.add_argument("--force-rerender", action="store_true", help="Bypass cached Remotion video render")
 
-    prev = sub.add_parser("preview", help="Render upgraded 30–60s multi-shot Nokia cinematic 2D preview")
+    prev = sub.add_parser("preview", help="Quality Gate 4: Render 30–60s multi-shot Nokia cinematic 2D preview with approved Gemini voice")
     prev.add_argument("pack", type=Path)
     prev.add_argument("--out", type=Path, required=True)
-    prev.add_argument("--voice", default=DEFAULT_VOICE, help=f"Neural Hinglish voice (default: {DEFAULT_VOICE})")
+    prev.add_argument("--voice", default=APPROVED_PREVIEW_VOICE, help=f"Approved Gemini TTS voice (default: {APPROVED_PREVIEW_VOICE})")
+    prev.add_argument("--model", default=APPROVED_PREVIEW_MODEL, help=f"Gemini TTS model (default: {APPROVED_PREVIEW_MODEL})")
     prev.add_argument("--no-render", action="store_true", help="Synthesize per-shot narration and props only")
     prev.add_argument("--force-rerender", action="store_true", help="Bypass cached per-shot Remotion renders")
+    prev.add_argument("--bypass-voice-cache", action="store_true", help="Regenerate fresh Gemini TTS audio for every shot")
 
     va = sub.add_parser("voice-audition", help="Quality Gate 3: Diagnose prior narration and run fresh Gemini TTS voice auditions")
     va.add_argument("--out", type=Path, required=True)
@@ -266,8 +272,10 @@ def main():
                 out_dir=a.out,
                 repo_root=repo_root,
                 voice=a.voice,
+                model=a.model,
                 render_video=not a.no_render,
                 force_rerender=a.force_rerender,
+                bypass_voice_cache=a.bypass_voice_cache,
             )
         except (PipelineBlockedError, ValueError, OSError, TypeError, KeyError) as exc:
             print(f"BLOCKED: {exc}")

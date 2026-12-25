@@ -1,20 +1,23 @@
-"""V1.1 Multi-Shot 30–60s Cinematic Preview Pipeline (Remotion per-shot caching + FFmpeg editorial assembly).
+"""V1.2 Multi-Shot 30–60s Cinematic Preview Pipeline (Quality Gate 4).
 
-Renders each shot independently (keeping disk temp footprint tiny and enabling true
-scene-level caching/checkpointing), aligns per-shot expressive North Indian Hinglish
-narration via measured FFprobe durations, assembles with FFmpeg + subtle procedural
-era-matched ambience, and verifies the final 1080p MP4 with FFprobe.
+Uses the Quality Gate 3 operator-approved Gemini TTS voice (`Achird` on
+`gemini-2.5-flash-preview-tts`) with per-shot emotional storyteller direction,
+per-shot audio & Remotion video caching, upgraded era-matched procedural
+cinematic sound design, FFmpeg multi-shot assembly, and FFprobe verification.
+
+Strictly prohibits silent or robotic fallbacks.
 """
 from __future__ import annotations
 
 import json
+import time
 import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from engine.audio import DEFAULT_VOICE, VoiceBlockedError, synthesize_or_load_narration
+from engine.audio import VoiceBlockedError, probe_audio
 from engine.casting import build_cast_registry, validate_cast_continuity
 from engine.pipeline import (
     FPS,
@@ -27,13 +30,21 @@ from engine.pipeline import (
     collect_dependency_versions,
     find_browser_executable,
 )
+from engine.tts import (
+    GEMINI_TTS_DEFAULT_MODEL,
+    NORTH_INDIAN_STORYTELLER_PROMPT,
+    sha256_file,
+    synthesize_gemini_tts,
+)
 
 PREVIEW_MIN_SECONDS = 30.0
 PREVIEW_MAX_SECONDS = 60.0
+APPROVED_PREVIEW_VOICE = "Achird"
+APPROVED_PREVIEW_MODEL = GEMINI_TTS_DEFAULT_MODEL
 
-# 6 purposeful documentary shots spanning wide establishing, object close-ups,
-# IK medium action, intimate Rembrandt character close-up, and 1990s lab evolution.
-# Every factual claim stays strictly grounded in episodes/nokia_pilot.json (s1, s2, c1, c2).
+# 6 purposeful cinematic shots: wide establishing -> macro grindstone -> IK medium worker ->
+# Rembrandt character close-up -> timeline + macro handset lab -> medium-close engineer suspense.
+# Every factual claim is grounded in episodes/nokia_pilot.json & episodes/nokia_research.json.
 NOKIA_PREVIEW_SHOTS: list[dict[str, Any]] = [
     {
         "id": "shot_01_establishing_mill",
@@ -44,11 +55,12 @@ NOKIA_PREVIEW_SHOTS: list[dict[str, Any]] = [
         "claim_ids": ["c1", "c2"],
         "label": "Illustrative recreation",
         "voice_rate": "-4%",
-        "lead_in_sec": 0.55,
+        "lead_in_sec": 0.65,
         "tail_pad_sec": 0.45,
-        "narration": "Nokia ka naam sunte hi, sabse pehle ek iconic mobile phone yaad aata hai.",
-        "speech_text": "Nokia का नाम सुनते ही, सबसे पहले एक iconic mobile phone याद आता है।",
-        "tone": "Warm intrigue and curiosity",
+        "narration": "Ek zamana tha, jab mobile phone ka matlab hi Nokia hua karta tha. Lekin kahani mein ek dilchasp twist hai.",
+        "speech_text": "एक ज़माना था, जब mobile phone का मतलब ही Nokia हुआ करता था। लेकिन कहानी में एक दिलचस्प twist है।",
+        "tone": "Warm intriguing hook with a natural pause before the twist",
+        "director_note": "Start warm and familiar, pause gently before 'लेकिन कहानी में एक दिलचस्प twist है', conveying friendly curiosity.",
     },
     {
         "id": "shot_02_grindstone_closeup",
@@ -58,12 +70,13 @@ NOKIA_PREVIEW_SHOTS: list[dict[str, Any]] = [
         "character_ids": [],
         "claim_ids": ["c1"],
         "label": "Illustrative recreation",
-        "voice_rate": "+3%",
+        "voice_rate": "+2%",
         "lead_in_sec": 0.35,
         "tail_pad_sec": 0.45,
-        "narration": "Lekin kya aap jaante hain? 1865 mein, Nokia ki shuruaat ek wood pulp mill se hui thi.",
-        "speech_text": "लेकिन क्या आप जानते हैं? अट्ठारह सौ पैंसठ में, Nokia की शुरुआत एक wood pulp mill से हुई थी।",
-        "tone": "Rising surprise and discovery",
+        "narration": "Nokia ki shuruaat kisi tech company se nahi, balki 1865 mein Finland ki ek wood pulp mill se hui thi.",
+        "speech_text": "Nokia की शुरुआत किसी tech company के तौर पर नहीं, बल्कि 1865 में Finland की एक wood pulp mill से हुई थी।",
+        "tone": "Engaging surprise and vivid discovery",
+        "director_note": "Deliver with engaging surprise and crisp contrast between 'tech company' and 'wood pulp mill'.",
     },
     {
         "id": "shot_03_worker_medium_action",
@@ -75,10 +88,11 @@ NOKIA_PREVIEW_SHOTS: list[dict[str, Any]] = [
         "label": "Illustrative recreation",
         "voice_rate": "+0%",
         "lead_in_sec": 0.4,
-        "tail_pad_sec": 0.55,
-        "narration": "Paani se chalti masheenein, aur lakdi ka pulp. Yahan kisi phone ka namonishaan nahi tha.",
-        "speech_text": "पानी से चलती मशीनें, और लकड़ी का pulp। यहाँ किसी phone का नामोनिशान नहीं था।",
-        "tone": "Grounded industrial storytelling",
+        "tail_pad_sec": 0.5,
+        "narration": "Nadi ke paani se chalti bhari masheenein, aur lakdi se kagaz ka pulp banane ki mehnat. Door-door tak phone ka nishaan nahi tha.",
+        "speech_text": "नदी के पानी से चलती भारी मशीनें, और लकड़ी से paper pulp बनाने की मेहनत। यहाँ दूर-दूर तक किसी phone का निशान नहीं था।",
+        "tone": "Grounded tactile storytelling rhythm",
+        "director_note": "Speak with grounded, tactile documentary warmth, letting the listener picture the water-powered mill.",
     },
     {
         "id": "shot_04_worker_closeup",
@@ -88,12 +102,13 @@ NOKIA_PREVIEW_SHOTS: list[dict[str, Any]] = [
         "character_ids": ["mill_worker"],
         "claim_ids": ["c1", "c2"],
         "label": "Illustrative recreation",
-        "voice_rate": "-8%",
-        "lead_in_sec": 0.4,
+        "voice_rate": "-6%",
+        "lead_in_sec": 0.45,
         "tail_pad_sec": 0.65,
-        "narration": "Sochiye, ek mill se, duniya ki mobile technology tak ka ye safar, kitna bada change tha.",
-        "speech_text": "सोचिए, एक mill से, दुनिया की mobile technology तक का ये सफर, कितना बड़ा change था।",
+        "narration": "Sochiye, ek chhoti-si paper mill se mobile technology ki duniya tak ka ye safar, kitna bada change tha.",
+        "speech_text": "सोचिए... एक छोटी-सी paper mill से mobile technology की दुनिया तक का ये सफर, कितना बड़ा change था।",
         "tone": "Intimate reflective wonder",
+        "director_note": "Lower your pace slightly with thoughtful wonder and a gentle reflective pause after 'सोचिए'.",
     },
     {
         "id": "shot_05_handset_lab_closeup",
@@ -103,12 +118,13 @@ NOKIA_PREVIEW_SHOTS: list[dict[str, Any]] = [
         "character_ids": ["mobile_engineer"],
         "claim_ids": ["c2"],
         "label": "Illustrative recreation",
-        "voice_rate": "+4%",
+        "voice_rate": "+3%",
         "lead_in_sec": 0.45,
-        "tail_pad_sec": 0.55,
-        "narration": "Samay ke saath, Nokia mobile phones ke liye poori duniya mein chha gaya.",
-        "speech_text": "समय के साथ, Nokia mobile phones के लिए पूरी दुनिया में छा गया।",
-        "tone": "Building momentum and scale",
+        "tail_pad_sec": 0.5,
+        "narration": "Waqt ke saath Nokia ne apna business badla, aur mobile phones ke liye poori duniya mein chha gaya.",
+        "speech_text": "वक्त के साथ Nokia ने अपना business बदला, और mobile phones के लिए पूरी दुनिया में छा गया।",
+        "tone": "Confident building momentum",
+        "director_note": "Lift the energy subtly with confident, upbeat momentum matching Nokia's global mobile rise.",
     },
     {
         "id": "shot_06_engineer_suspense",
@@ -121,9 +137,10 @@ NOKIA_PREVIEW_SHOTS: list[dict[str, Any]] = [
         "voice_rate": "-7%",
         "lead_in_sec": 0.4,
         "tail_pad_sec": 0.95,
-        "narration": "Par kahani yahin khatam nahi hoti. Ek industry mein jeet, agli technology ki guarantee nahi hoti.",
-        "speech_text": "पर कहानी यहीं खत्म नहीं होती। एक industry में जीत, अगली technology की guarantee नहीं होती।",
-        "tone": "Measured documentary suspense",
+        "narration": "Lekin kahani yahin khatam nahi hoti. Kyunki ek industry mein kamyabi, agli technology mein jeet ki guarantee nahi hoti.",
+        "speech_text": "लेकिन कहानी यहीं खत्म नहीं होती। क्योंकि एक industry में कामयाबी... अगली technology में जीत की guarantee नहीं होती।",
+        "tone": "Measured documentary suspense cliffhanger",
+        "director_note": "Slow down into a calm, slightly deeper suspenseful documentary closing that leaves the viewer curious for the full episode.",
     },
 ]
 
@@ -238,11 +255,74 @@ def verify_preview_mp4(mp4_path: Path) -> dict[str, Any]:
     }
 
 
+def _synthesize_or_load_preview_voice_beat(
+    shot: dict[str, Any],
+    cache_dir: Path,
+    repo_root: Path,
+    voice: str,
+    model: str,
+    bypass_cache: bool,
+) -> dict[str, Any]:
+    """Generate or load cached Gemini TTS narration beat for a single shot (no robotic fallback)."""
+    style_prompt = f"{NORTH_INDIAN_STORYTELLER_PROMPT}\nShot delivery direction: {shot['director_note']}"
+    cache_key = _hash_payload(
+        {
+            "provider": "gemini_tts",
+            "model": model,
+            "voice": voice,
+            "style_prompt": style_prompt,
+            "speech_text": shot["speech_text"],
+        }
+    )
+    voice_cache_dir = cache_dir / "voice_gemini"
+    voice_cache_dir.mkdir(parents=True, exist_ok=True)
+    wav_path = voice_cache_dir / f"{shot['id']}_{voice.lower()}_{cache_key}.wav"
+
+    if not bypass_cache and wav_path.exists() and wav_path.stat().st_size > 0:
+        stats = probe_audio(wav_path)
+        return {
+            "provider": "gemini_tts",
+            "model": model,
+            "voice_id": voice,
+            "cache_hit": True,
+            "wav_path": str(wav_path),
+            "wav_sha256": sha256_file(wav_path),
+            **stats,
+        }
+
+    # Retry politely on transient rate limits while strictly surfacing any real API error
+    last_err: Exception | None = None
+    for attempt in range(3):
+        try:
+            result = synthesize_gemini_tts(
+                script=shot["speech_text"],
+                voice_id=voice,
+                out_wav=wav_path,
+                repo_root=repo_root,
+                model=model,
+                style_prompt=style_prompt,
+                bypass_cache=True,
+                export_mp3=False,
+            )
+            result["cache_hit"] = False
+            return result
+        except VoiceBlockedError as exc:
+            last_err = exc
+            err_s = str(exc)
+            # Only retry transient HTTP 429/503/network hiccups; fail immediately on missing key or 400/403
+            if any(code in err_s for code in ("HTTP 429", "HTTP 503", "network request failed")) and attempt < 2:
+                time.sleep(6 * (attempt + 1))
+                continue
+            raise
+    assert last_err is not None
+    raise last_err
+
+
 def _assemble_multishot_preview(
     shot_records: list[dict[str, Any]],
     final_mp4: Path,
 ) -> float:
-    """Assemble 6 cached Remotion shot MP4s + synchronized per-shot Hinglish narration + era ambience."""
+    """Assemble 6 cached Remotion shot MP4s + approved Achird Gemini TTS narration + cinematic sound design."""
     n = len(shot_records)
     inputs: list[str] = []
     for rec in shot_records:
@@ -251,15 +331,13 @@ def _assemble_multishot_preview(
         inputs.extend(["-i", rec["audio_path"]])
 
     # Normalize every shot video stream to strict 30fps limited-range yuv420p,
-    # then stitch with crisp documentary cuts inside each era and a 0.45s cross-dissolve
-    # bridging the 1865 Wood Pulp Mill (Shot 4) -> 1990s Mobile R&D Lab (Shot 5)!
+    # crisp documentary cuts inside each era, and a 0.45s cross-dissolve bridging 1865 -> 1990s.
     vf_parts: list[str] = []
     for i in range(n):
         vf_parts.append(
             f"[{i}:v]fps={FPS},scale=in_range=full:out_range=limited,format=yuv420p,setsar=1,setpts=PTS-STARTPTS[v{i}]"
         )
 
-    # Concatenate Shots 0..3 (1865 Mill Era) and Shots 4..5 (1990s Lab Era)
     vf_parts.append("[v0][v1][v2][v3]concat=n=4:v=1:a=0[era1865]")
     vf_parts.append("[v4][v5]concat=n=2:v=1:a=0[era1990]")
 
@@ -272,12 +350,11 @@ def _assemble_multishot_preview(
         f"[era1865][era1990]xfade=transition=fade:duration={xfade_dur:.2f}:offset={xfade_offset:.3f},format=yuv420p[vout]"
     )
 
-    # Audio timeline: place each shot's loudnorm Hinglish narration at its exact shot start + lead_in
+    # Audio timeline: loudnorm each Achird narration beat to -16 LUFS at its exact shot offset
     af_parts: list[str] = []
     mix_labels: list[str] = []
     cursor = 0.0
     for i, rec in enumerate(shot_records):
-        # Account for the 0.45s crossfade overlap starting at Shot 5 (index 4)
         shot_start = cursor - (xfade_dur if i >= 4 else 0.0)
         narr_start = max(0.0, shot_start + rec["lead_in_sec"])
         delay_ms = int(round(narr_start * 1000))
@@ -287,34 +364,42 @@ def _assemble_multishot_preview(
         a_idx = n + i
         af_parts.append(
             f"[{a_idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
-            f"loudnorm=I=-16:TP=-1.5:LRA=9,"
+            f"highpass=f=65,loudnorm=I=-16:TP=-1.5:LRA=9,"
             f"adelay={delay_ms}|{delay_ms},"
             f"apad=whole_dur={total_duration:.3f}[narr{i}]"
         )
         mix_labels.append(f"[narr{i}]")
         cursor += rec["shot_duration_seconds"]
 
-    # Era-matched original procedural atmospheric ambience (zero third-party stock audio):
-    # Warm Nordic river/mill wooden low room tone during Shots 1–4, dissolving into subtle quiet R&D lab tone
+    # Section 8 Cinematic Sound Design (100% original procedural FFmpeg audio, zero unlicensed stock music):
+    # 1. Warm Nordic river/mill ambience bed for Shots 1–4 (-29 dB)
+    # 2. Subtle quiet electronics lab room tone for Shots 5–6 (-32 dB)
+    # 3. Warm low documentary harmonic pad (D2 + A2 soft sine fifth at -31 dB) unifying the emotional arc
     era1_end = round(era1865_dur, 3)
     era2_dur = round(max(1.0, total_duration - xfade_offset), 3)
     era2_delay_ms = int(round(xfade_offset * 1000))
-    fade_out_era2 = max(0.5, era2_dur - 1.2)
+    fade_out_era2 = max(0.5, era2_dur - 1.3)
+    fade_out_pad = max(0.5, total_duration - 2.0)
 
     af_parts.append(
         f"anoisesrc=d={era1_end:.3f}:c=brown:r=48000:a=0.024,"
-        f"lowpass=f=260,highpass=f=45,"
-        f"afade=t=in:st=0:d=0.8,afade=t=out:st={max(0.2, era1_end - 0.8):.3f}:d=0.8,"
+        f"lowpass=f=280,highpass=f=45,"
+        f"afade=t=in:st=0:d=0.9,afade=t=out:st={max(0.2, era1_end - 0.85):.3f}:d=0.85,"
         f"aformat=channel_layouts=stereo,apad=whole_dur={total_duration:.3f}[amb1865]"
     )
     af_parts.append(
         f"anoisesrc=d={era2_dur:.3f}:c=pink:r=48000:a=0.011,"
-        f"lowpass=f=180,highpass=f=55,"
-        f"afade=t=in:st=0:d=0.7,afade=t=out:st={fade_out_era2:.3f}:d=1.1,"
+        f"lowpass=f=190,highpass=f=55,"
+        f"afade=t=in:st=0:d=0.7,afade=t=out:st={fade_out_era2:.3f}:d=1.2,"
         f"aformat=channel_layouts=stereo,adelay={era2_delay_ms}|{era2_delay_ms},"
         f"apad=whole_dur={total_duration:.3f}[amb1990]"
     )
-    mix_labels.extend(["[amb1865]", "[amb1990]"])
+    af_parts.append(
+        f"aevalsrc='0.014*sin(2*PI*73.42*t)+0.009*sin(2*PI*110.0*t)+0.004*sin(2*PI*146.83*t)':s=48000:d={total_duration:.3f},"
+        f"lowpass=f=220,afade=t=in:st=0:d=1.5,afade=t=out:st={fade_out_pad:.3f}:d=1.9,"
+        f"aformat=channel_layouts=stereo[scorepad]"
+    )
+    mix_labels.extend(["[amb1865]", "[amb1990]", "[scorepad]"])
 
     af_parts.append(
         f"{''.join(mix_labels)}amix=inputs={len(mix_labels)}:duration=first:dropout_transition=0:normalize=0,"
@@ -395,13 +480,15 @@ def run_v11_cinematic_preview(
     pack: dict[str, Any],
     out_dir: Path,
     repo_root: Path,
-    voice: str = DEFAULT_VOICE,
+    voice: str = APPROVED_PREVIEW_VOICE,
+    model: str = APPROVED_PREVIEW_MODEL,
     render_video: bool = True,
     force_rerender: bool = False,
+    bypass_voice_cache: bool = False,
 ) -> dict[str, Any]:
-    """Run the 30–60s multi-shot Nokia cinematic preview pipeline with per-shot caching."""
+    """Run Quality Gate 4: 30–60s multi-shot Nokia preview with approved Gemini TTS Achird voice."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    cache_dir = repo_root / "cache" / "v1_1"
+    cache_dir = repo_root / "cache" / "v1_2"
     shots_cache_dir = cache_dir / "shots"
     shots_cache_dir.mkdir(parents=True, exist_ok=True)
     remotion_dir = repo_root / "remotion"
@@ -414,24 +501,26 @@ def run_v11_cinematic_preview(
     cast_path = out_dir / "cast_registry.json"
     cast_path.write_text(json.dumps(cast_registry, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # 2. Synthesize & cache expressive per-shot North Indian Hinglish voice beats
+    # 2. Synthesize & cache per-shot Gemini TTS Achird narration beats (with polite rate spacing)
     remotion_hash = _hash_remotion_sources(remotion_dir)
     shot_records: list[dict[str, Any]] = []
     props_dir = out_dir / "shot_props"
     props_dir.mkdir(parents=True, exist_ok=True)
 
-    for shot in NOKIA_PREVIEW_SHOTS:
+    for idx, shot in enumerate(NOKIA_PREVIEW_SHOTS):
         try:
-            voice_info = synthesize_or_load_narration(
-                narration=shot["narration"],
+            voice_info = _synthesize_or_load_preview_voice_beat(
+                shot=shot,
                 cache_dir=cache_dir,
+                repo_root=repo_root,
                 voice=voice,
-                rate=shot["voice_rate"],
-                pitch="+0Hz",
-                speech_override=shot["speech_text"],
+                model=model,
+                bypass_cache=bypass_voice_cache,
             )
+            if not voice_info.get("cache_hit") and idx < len(NOKIA_PREVIEW_SHOTS) - 1:
+                time.sleep(2.5)
         except VoiceBlockedError as exc:
-            raise PipelineBlockedError(f"Voice synthesis blocked on {shot['id']}: {exc}") from exc
+            raise PipelineBlockedError(f"Gemini TTS voice blocked on {shot['id']}: {exc}") from exc
 
         shot_duration = round(shot["lead_in_sec"] + voice_info["duration_seconds"] + shot["tail_pad_sec"], 2)
         shot_frames = int(round(shot_duration * FPS))
@@ -454,7 +543,8 @@ def run_v11_cinematic_preview(
         shot_records.append(
             {
                 **shot,
-                "audio_path": voice_info["path"],
+                "audio_path": voice_info["wav_path"],
+                "audio_sha256": voice_info["wav_sha256"],
                 "audio_duration_seconds": voice_info["duration_seconds"],
                 "audio_cache_hit": voice_info["cache_hit"],
                 "shot_duration_seconds": shot_duration,
@@ -471,16 +561,16 @@ def run_v11_cinematic_preview(
             f"Planned multi-shot preview duration ({planned_total:.2f}s) outside 30–60s target window"
         )
 
-    # 3. Render each shot independently via Remotion (with per-shot caching & tiny temp footprint)
+    # 3. Render each shot independently via Remotion
     verification: dict[str, Any] | None = None
     preview_frames: list[str] = []
-    final_mp4 = out_dir / "nokia_cinematic_preview.mp4"
+    final_mp4 = out_dir / "nokia_cinematic_preview_v12.mp4"
 
     if render_video:
         browser = find_browser_executable()
         if not browser:
             raise PipelineBlockedError(
-                "No local Chrome/Edge executable found. Install Chrome/Edge or set REMOTION_BROWSER_EXECUTABLE."
+                "No local Chrome/Chromium/Edge executable found. Install Chromium or set REMOTION_BROWSER_EXECUTABLE."
             )
 
         for rec in shot_records:
@@ -496,7 +586,7 @@ def run_v11_cinematic_preview(
                     browser_executable=browser,
                 )
 
-        # 4. Assemble all 6 shots + expressive Hinglish narration + procedural era ambience via FFmpeg
+        # 4. Assemble all 6 shots + Achird Gemini TTS narration + cinematic sound design via FFmpeg
         _assemble_multishot_preview(shot_records, final_mp4)
 
         # 5. Strict FFprobe + audio volume verification
@@ -513,20 +603,24 @@ def run_v11_cinematic_preview(
         preview_frames = extract_shot_keyframes(final_mp4, shot_records, out_dir / "preview_frames")
 
     deps = collect_dependency_versions(repo_root)
-    status = "READY_FOR_APPROVAL" if (render_video and verification and verification["passed"]) else "VOICE_AND_SHOTS_PREPARED"
+    status = "READY_FOR_PREVIEW_APPROVAL" if (render_video and verification and verification["passed"]) else "VOICE_AND_SHOTS_PREPARED"
 
     checkpoint = {
-        "schema_version": "v1.1.1",
+        "schema_version": "v1.2",
+        "gate": "Quality Gate 4 — Cinematic 30–60s Preview Approval",
         "updated_at": datetime.now(timezone.utc).isoformat(),
         "status": status,
+        "voice_provider": "gemini_tts",
+        "voice_model": model,
+        "voice_id": voice,
         "planned_duration_seconds": planned_total,
         "shots": [
             {
                 "id": r["id"],
                 "shot_type": r["shot_type"],
                 "composition_id": r["composition_id"],
-                "voice_rate": r["voice_rate"],
                 "audio_duration_seconds": r["audio_duration_seconds"],
+                "audio_sha256": r["audio_sha256"],
                 "shot_duration_seconds": r["shot_duration_seconds"],
                 "video_cache_hit": r.get("video_cache_hit", False),
             }
@@ -537,9 +631,9 @@ def run_v11_cinematic_preview(
 
     # 6. Rights, assets & dependencies manifest
     assets_manifest = {
-        "schema_version": "v1.1.1",
+        "schema_version": "v1.2",
         "episode_title": pack["title"],
-        "mode": "cinematic_preview_30_60s",
+        "mode": "cinematic_preview_30_60s_gate4",
         "paid_api_calls": 0,
         "third_party_visual_media": [],
         "original_assets": [
@@ -569,15 +663,15 @@ def run_v11_cinematic_preview(
                 "label": "Illustrative recreation",
             },
             {
-                "id": "procedural_era_ambience_beds",
-                "source": "FFmpeg anoisesrc brown/pink filtered era room tones",
+                "id": "procedural_sound_design_and_score_pad",
+                "source": "FFmpeg procedural era ambience + warm low D/A harmonic documentary pad",
                 "rights": "original_procedurally_generated",
             },
             {
-                "id": "north_indian_hinglish_narration",
-                "source": "edge-tts (Microsoft Edge Neural, zero paid API)",
-                "voice": voice,
-                "rights": "preview_audition_requires_operator_voice_approval",
+                "id": "approved_gemini_tts_narration",
+                "source": f"gemini_tts ({model})",
+                "voice_id": voice,
+                "rights": "operator_approved_gate3_voice",
             },
         ],
         "historical_sources": [s for s in pack.get("sources", []) if s.get("id") in {"s1", "s2"}],
@@ -588,19 +682,19 @@ def run_v11_cinematic_preview(
 
     # 7. Human-readable review report
     lines = [
-        f"# V1.1 Upgraded Cinematic 2D Preview Review — {pack['title']}",
+        f"# V1.2 Quality Gate 4 — Cinematic 2D Preview Review ({pack['title']})",
         "",
-        f"- **Status:** `{status}` (Operator visual + voice approval required before full documentary)",
-        f"- **Voice:** `{voice}` (Natural male North Indian Hinglish with per-shot emotional pacing variation)",
+        f"- **Status:** `{status}` (Manual preview approval required before Quality Gate 5 full documentary render)",
+        f"- **Approved Narrator Voice:** `gemini_tts` / `{model}` / **`{voice}`** (Quality Gate 3 approved)",
         f"- **Total Preview Duration:** `{verification['duration_seconds'] if verification else planned_total}s` (Target: 30–60s)",
-        f"- **Shot Count:** `{len(shot_records)}` distinct camera setups (wide establishing, macro object close-ups, IK medium action, Rembrandt character close-up, medium-close suspense)",
-        "- **Labeling:** Persistent `Illustrative recreation` badge across all recreated historical scenes; zero invented dialogue or ungrounded claims.",
+        f"- **Shot Count:** `{len(shot_records)}` distinct camera setups (wide establishing, macro grindstone, IK medium action, Rembrandt close-up, timeline + macro lab, medium-close suspense)",
+        "- **Labeling:** Persistent `Illustrative recreation` badge; zero invented dialogue, zero unlicensed stock visuals, zero robotic fallbacks.",
         "",
-        "## Shot Breakdown",
+        "## Shot Breakdown & Audio Provenance",
     ]
     for idx, r in enumerate(shot_records, start=1):
         lines.append(
-            f"{idx}. **`{r['id']}`** ({r['shot_type']}, {r['era']}, `{r['shot_duration_seconds']}s`, voice rate `{r['voice_rate']}` — *{r['tone']}*): {r['narration']}"
+            f"{idx}. **`{r['id']}`** ({r['shot_type']}, {r['era']}, `{r['shot_duration_seconds']}s`, audio `{r['audio_duration_seconds']}s`, SHA-256 `{r['audio_sha256'][:12]}…` — *{r['tone']}*): {r['narration']}"
         )
 
     if verification:

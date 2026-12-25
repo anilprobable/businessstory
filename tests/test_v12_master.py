@@ -9,6 +9,13 @@ from pathlib import Path
 from unittest import mock
 
 from engine.audio import VoiceBlockedError
+from engine.preview import (
+    APPROVED_PREVIEW_MODEL,
+    APPROVED_PREVIEW_VOICE,
+    NOKIA_PREVIEW_SHOTS,
+    run_v11_cinematic_preview,
+)
+from engine.pipeline import PipelineBlockedError
 from engine.research import (
     RESEARCH_DIMENSIONS,
     ResearchBlockedError,
@@ -142,6 +149,26 @@ class V12VoiceAndDiagnosisTests(unittest.TestCase):
         self.assertIn("root_cause", diag)
         self.assertFalse(diag["fallback_configuration"]["robotic_fallbacks_enabled"])
         self.assertFalse(diag["fallback_configuration"]["silent_fallback_enabled"])
+
+    def test_gate4_preview_defaults_to_approved_achird_and_blocks_without_key(self):
+        self.assertEqual(APPROVED_PREVIEW_VOICE, "Achird")
+        self.assertEqual(APPROVED_PREVIEW_MODEL, GEMINI_TTS_DEFAULT_MODEL)
+        for shot in NOKIA_PREVIEW_SHOTS:
+            self.assertTrue(shot.get("director_note"))
+            self.assertTrue(shot.get("speech_text"))
+        pilot = json.loads((REPO_ROOT / "episodes/nokia_pilot.json").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            clean_env = {"PATH": __import__("os").environ.get("PATH", "")}
+            with mock.patch.dict("os.environ", clean_env, clear=True):
+                with self.assertRaises(PipelineBlockedError) as ctx:
+                    run_v11_cinematic_preview(
+                        pack=pilot,
+                        out_dir=tmp_root / "out",
+                        repo_root=tmp_root,
+                        render_video=False,
+                    )
+                self.assertIn("GEMINI_API_KEY", str(ctx.exception))
 
 
 class V12ResearchAndScreenplayTests(unittest.TestCase):
