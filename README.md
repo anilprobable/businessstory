@@ -3,7 +3,7 @@
 A separate, low-cost documentary production project, independent of MarketSense India.
 
 ## What works now
-- Evidence pack and source-linked 75-second Nokia pilot storyboard.
+- Evidence pack and source-linked 75-second Nokia pilot storyboard, with an episode-specific character registry.
 - Offline Python CLI to validate evidence references, scene timing, visual rights status and generate a review package.
 - Antigravity instructions for the next development stages.
 - Automated unit tests.
@@ -28,9 +28,12 @@ Inspect `output/nokia/review.md` and `output/nokia/timeline.json`. The review st
 
 Open the repository folder in Antigravity. Read AGENTS.md and docs/NEXT_PHASE.md. Ask Antigravity to implement only V1.1 and run tests; require review before V1.2. Never paste API keys into an agent prompt or commit them.
 
+## Character policy
+Each documentary defines its own cast from the story, locations, historical period and roles. There is no permanent host. Use off-screen narration and cast-driven cinematic scenes; preserve identity within an episode, not across unrelated episodes. Reuse rigs and animation libraries, not character identities. Fictional composite characters must be labeled as illustrative recreations; never invent historical dialogue or present synthetic footage as archival evidence.
+
 ## Production roadmap
 1. V1.0: evidence/storyboard contract and review.
-2. V1.1: original 3D character design, Blender rig and voice audition (no robotic fallback).
+2. V1.1: story-driven character casting, original 3D character assets, reusable Blender rig and voice audition (no robotic fallback).
 3. V1.2: Remotion cinematic templates, scene-based audio/timing, local FFmpeg assembly.
 4. V1.3: verified 60–90 second pilot MP4.
 5. V1.4: 10–15 minute documentary.

@@ -26,11 +26,24 @@ class StudioTests(unittest.TestCase):
         p = copy.deepcopy(PACK)
         p["scenes"][0]["seconds"] = 999
         self.assertTrue(validate(p))
+    def test_unknown_cast(self):
+        p = copy.deepcopy(PACK)
+        p["scenes"][2]["character_ids"] = ["missing"]
+        self.assertTrue(validate(p))
+    def test_no_fixed_host(self):
+        p = copy.deepcopy(PACK)
+        p["character_policy"] = "fixed_host"
+        self.assertTrue(validate(p))
+    def test_character_scene_requires_cast(self):
+        p = copy.deepcopy(PACK)
+        p["scenes"][2]["character_ids"] = []
+        self.assertTrue(validate(p))
     def test_export(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(prepare(PACK, tmp), 75)
             result = json.loads((Path(tmp) / "timeline.json").read_text(encoding="utf-8"))
             self.assertEqual(result["status"], "PREPRODUCTION_ONLY")
+            self.assertEqual(len(result["characters"]), 3)
             self.assertEqual(result["scenes"][-1]["end_seconds"], 75)
 
 if __name__ == "__main__":

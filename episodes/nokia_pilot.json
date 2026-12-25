@@ -64,51 +64,67 @@
       "id": "hook",
       "seconds": 12,
       "narration": "Nokia ka naam sunte hi phone yaad aata hai. Lekin kya aapko pata hai, is company ki kahani mobile phone se shuru hi nahi hui thi?",
-      "visual_type": "host",
-      "visual_description": "Original presenter reveals a generic keypad phone silhouette.",
+      "visual_type": "timeline",
+      "visual_description": "Original animated reveal of a generic keypad phone silhouette and mill illustration.",
       "claim_ids": [
         "c1",
         "c2"
       ],
       "kind": "factual",
-      "rights_status": "original_planned"
+      "rights_status": "original_planned",
+      "character_ids": [],
+      "narration_mode": "offscreen"
     },
     {
       "id": "origin",
       "seconds": 12,
       "narration": "1865 mein Nokia ki shuruaat ek wood pulp mill se hui thi. Sochiye, ek mill se mobile technology tak ka safar kitna bada change tha.",
       "visual_type": "illustration",
-      "visual_description": "Original historical mill illustration; not archival footage.",
+      "visual_description": "Original historical mill illustration featuring the fictional mill worker operating in the environment; not archival footage.",
       "claim_ids": [
         "c1"
       ],
       "kind": "factual",
       "rights_status": "original_planned",
-      "label": "Illustrative recreation"
+      "label": "Illustrative recreation",
+      "character_ids": [
+        "mill_worker"
+      ],
+      "narration_mode": "offscreen"
     },
     {
       "id": "boom",
       "seconds": 12,
       "narration": "Samay ke saath Nokia mobile phones ke liye duniya bhar mein jaana gaya. Lekin ek industry mein successful hona, agli technology mein success ki guarantee nahi hoti.",
-      "visual_type": "timeline",
-      "visual_description": "Original timeline moves from mill to generic mobile phone.",
+      "visual_type": "character",
+      "visual_description": "Original mobile engineer at a workbench with generic handset prototypes; illustrative, not archival.",
       "claim_ids": [
         "c2"
       ],
       "kind": "factual",
-      "rights_status": "original_planned"
+      "rights_status": "original_planned",
+      "character_ids": [
+        "mobile_engineer"
+      ],
+      "narration_mode": "offscreen",
+      "label": "Illustrative recreation"
     },
     {
       "id": "decision",
       "seconds": 15,
       "narration": "2011 mein Nokia ne Microsoft ke saath partnership ki. Windows Phone ke through iOS aur Android ko challenge karne ki koshish thi. Yahan competition sirf handset ka nahi, ecosystem ka bhi tha.",
-      "visual_type": "host",
-      "visual_description": "Host beside original ecosystem diagram, without logos.",
+      "visual_type": "character",
+      "visual_description": "Original fictional strategy executive studies an ecosystem diagram without logos; silent reenactment, no invented speech.",
       "claim_ids": [
         "c3"
       ],
       "kind": "factual",
-      "rights_status": "original_planned"
+      "rights_status": "original_planned",
+      "character_ids": [
+        "strategy_executive"
+      ],
+      "narration_mode": "offscreen",
+      "label": "Illustrative recreation"
     },
     {
       "id": "sale",
@@ -120,17 +136,45 @@
         "c4"
       ],
       "kind": "factual",
-      "rights_status": "original_planned"
+      "rights_status": "original_planned",
+      "character_ids": [],
+      "narration_mode": "offscreen"
     },
     {
       "id": "lesson",
       "seconds": 12,
       "narration": "Is kahani se ek sawal nikalta hai: jab market badalta hai, ek successful business ko apni strategy kitni jaldi badalni chahiye? Agli baar hum is decision ko aur detail mein samjhenge.",
-      "visual_type": "host",
-      "visual_description": "Presenter closes with a question; original studio set.",
+      "visual_type": "timeline",
+      "visual_description": "Original visual timeline contrasts the mill, mobile device and changing ecosystem; narrator asks the closing question.",
       "claim_ids": [],
       "kind": "commentary",
-      "rights_status": "original_planned"
+      "rights_status": "original_planned",
+      "character_ids": [],
+      "narration_mode": "offscreen"
+    }
+  ],
+  "character_policy": "episode_specific",
+  "characters": [
+    {
+      "id": "mill_worker",
+      "role": "Mill worker",
+      "era": "1860s Finland",
+      "portrayal": "fictional_composite",
+      "design_brief": "Original stylized adult worker, period work clothes, earth tones, practical gestures; not an identified historical person."
+    },
+    {
+      "id": "mobile_engineer",
+      "role": "Mobile phone engineer",
+      "era": "Late 1990s–2000s",
+      "portrayal": "fictional_composite",
+      "design_brief": "Original stylized engineer, neutral contemporary workwear, distinct face and silhouette; no identity attributed to a real employee."
+    },
+    {
+      "id": "strategy_executive",
+      "role": "Business strategy executive",
+      "era": "2011–2014",
+      "portrayal": "fictional_composite",
+      "design_brief": "Original stylized executive in period-appropriate business attire, distinctive glasses and silhouette; not an identified Nokia executive."
     }
   ]
 }

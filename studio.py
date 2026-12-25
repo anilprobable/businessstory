@@ -5,7 +5,7 @@ import shutil
 from pathlib import Path
 from urllib.parse import urlsplit
 
-VISUALS = {"host", "illustration", "timeline", "evidence", "chart"}
+VISUALS = {"character", "illustration", "timeline", "evidence", "chart"}
 RIGHTS = {"original_planned", "licensed", "public_domain", "permission_granted"}
 
 def validate(pack):
@@ -15,9 +15,12 @@ def validate(pack):
     sources = pack.get("sources", [])
     claims = pack.get("claims", [])
     scenes = pack.get("scenes", [])
+    characters = pack.get("characters", [])
+    if pack.get("character_policy") != "episode_specific":
+        errors.append("Character policy must be episode_specific")
     if not all(isinstance(x, list) and all(isinstance(i, dict) for i in x)
-               for x in (sources, claims, scenes)):
-        return ["sources, claims and scenes must be lists of objects"]
+               for x in (sources, claims, scenes, characters)):
+        return ["sources, claims, scenes and characters must be lists of objects"]
     def ids(items, kind):
         result = set()
         for item in items:
@@ -30,6 +33,12 @@ def validate(pack):
     source_ids = ids(sources, "source")
     claim_ids = ids(claims, "claim")
     ids(scenes, "scene")
+    character_ids = ids(characters, "character")
+    for c in characters:
+        if not all(isinstance(c.get(k), str) and c[k].strip() for k in ("role", "era", "design_brief")):
+            errors.append(f"Missing character design metadata: {c.get('id')}")
+        if c.get("portrayal") != "fictional_composite":
+            errors.append(f"V1.0 permits fictional composite cast only: {c.get('id')}")
     for s in sources:
         url = s.get("url", "")
         try:
@@ -67,7 +76,10 @@ def validate(pack):
             errors.append(f"Unresolved visual rights: {scene.get('id')}")
         if scene.get("rights_status") != "original_planned" and not scene.get("rights_reference"):
             errors.append(f"Missing rights reference: {scene.get('id')}")
-        if scene.get("visual_type") == "illustration" and scene.get("label") != "Illustrative recreation":
+        refs(scene, "character_ids", character_ids, required=scene.get("visual_type") == "character")
+        if scene.get("narration_mode") != "offscreen":
+            errors.append(f"V1.0 supports offscreen narration only: {scene.get('id')}")
+        if (scene.get("visual_type") in {"character", "illustration"} or scene.get("character_ids")) and scene.get("label") != "Illustrative recreation":
             errors.append(f"Missing recreation label: {scene.get('id')}")
     mode = pack.get("mode")
     limits = {"pilot": (60, 90), "episode": (600, 900)}
@@ -91,8 +103,12 @@ def prepare(pack, out):
         timeline.append(dict(s, start_seconds=cursor, end_seconds=end))
         lines.extend(["", f"### {cursor:02d}–{end:02d}s | {s['id']}",
                       s["narration"], f"Visual: {s['visual_description']}",
-                      f"Claims: {', '.join(s['claim_ids']) or 'Commentary only'}"])
+                      f"Claims: {', '.join(s['claim_ids']) or 'Commentary only'}",
+                      f"Cast: {', '.join(s['character_ids']) or 'None'}"])
         cursor = end
+    lines.extend(["", "## Episode-specific cast"])
+    for c in pack["characters"]:
+        lines.append(f"- {c['id']}: {c['role']} ({c['era']}) — {c['design_brief']}")
     lines.extend(["", "## Claim ledger"])
     for c in pack["claims"]:
         lines.append(f"- {c['id']}: {c['statement']} — {c['evidence_note']} ({', '.join(c['source_ids'])})")
@@ -101,7 +117,7 @@ def prepare(pack, out):
         lines.append(f"- {s['id']}: [{s['title']}]({s['url']}) — {s['publisher']}")
     (out / "review.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (out / "timeline.json").write_text(json.dumps({"status":"PREPRODUCTION_ONLY", "duration_seconds":cursor,
-        "title":pack["title"],"scenes":timeline,"claims":pack["claims"],"sources":pack["sources"]},
+        "title":pack["title"],"character_policy":pack["character_policy"],"characters":pack["characters"],"scenes":timeline,"claims":pack["claims"],"sources":pack["sources"]},
         ensure_ascii=False, indent=2), encoding="utf-8")
     return cursor
 
