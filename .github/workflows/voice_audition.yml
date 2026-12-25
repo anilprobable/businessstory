@@ -1,0 +1,56 @@
+name: V1.2 Voice Auditions (Gemini TTS)
+
+on:
+  workflow_dispatch:
+    inputs:
+      voices:
+        description: "Space-separated Gemini male voices (e.g. Achird Charon Orus)"
+        required: false
+        default: "Achird Charon Orus"
+      model:
+        description: "Gemini TTS model"
+        required: false
+        default: "gemini-2.5-flash-preview-tts"
+
+jobs:
+  voice-audition:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg and Python dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg
+          pip install requests
+
+      - name: Run Quality Gate 3 — Fresh Gemini TTS Voice Auditions
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python studio.py voice-audition \
+            --out output/voice_auditions_v12 \
+            --model "${{ github.event.inputs.model || 'gemini-2.5-flash-preview-tts' }}" \
+            --voices ${{ github.event.inputs.voices || 'Achird Charon Orus' }}
+
+      - name: Publish review report to Job Summary
+        if: always()
+        run: |
+          if [ -f output/voice_auditions_v12/voice_auditions_review.md ]; then
+            cat output/voice_auditions_v12/voice_auditions_review.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload fresh WAV/MP3 audition samples and SHA-256 manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v12-voice-auditions-${{ github.run_number }}
+          path: output/voice_auditions_v12/
+          if-no-files-found: warn
+          retention-days: 14
