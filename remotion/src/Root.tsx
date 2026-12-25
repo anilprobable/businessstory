@@ -6,6 +6,10 @@ import {
   VerifiedEvidenceCard,
   VerifiedEvidenceCardProps,
 } from "./engine/BusinessVisuals";
+import {
+  DocumentaryChapterComposition,
+  DocumentaryChapterProps,
+} from "./scenes/DocumentaryChapterEngine";
 import { ExpressionSheetPreview } from "./scenes/ExpressionSheetPreview";
 import {
   Shot01WideEstablishingMill,
@@ -181,6 +185,40 @@ export const RemotionRoot: React.FC = () => {
             durationInFrames: 180,
           } satisfies VerifiedEvidenceCardProps
         }
+      />
+      <Composition
+        id="DocumentaryChapter"
+        component={DocumentaryChapterComposition}
+        durationInFrames={300}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={
+          {
+            chapterId: "ch1_empire",
+            chapterTitle: "The Mobile Phone Empire",
+            chapterNumber: 1,
+            fps: 30,
+            durationInFrames: 300,
+            shots: [
+              {
+                id: "default_hook",
+                template: "nostalgia_hook",
+                durationInFrames: 300,
+                label: "Illustrative recreation",
+                paletteMode: "mill_1865",
+                headline: "The Mobile Phone Empire",
+                subheadline: "Paper mill se mobile empire tak ka safar",
+              },
+            ],
+          } satisfies DocumentaryChapterProps
+        }
+        calculateMetadata={({ props }) => ({
+          durationInFrames: props.durationInFrames ?? 300,
+          fps: props.fps ?? 30,
+          width: 1920,
+          height: 1080,
+        })}
       />
     </>
   );

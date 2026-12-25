@@ -1,0 +1,97 @@
+name: V1.3 Full Documentary Production (10-15 Min)
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode_pack:
+        description: "Path to reusable V1.3 documentary episode spec JSON"
+        required: false
+        default: "episodes/nokia_v13_documentary.json"
+      voice:
+        description: "Approved Gemini TTS voice (Quality Gate 3)"
+        required: false
+        default: "Achird"
+      model:
+        description: "Gemini TTS model"
+        required: false
+        default: "gemini-2.5-flash-preview-tts"
+      bypass_voice_cache:
+        description: "Force regenerate Gemini TTS audio instead of reusing cached chapter audio"
+        type: boolean
+        required: false
+        default: false
+
+jobs:
+  produce-documentary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Restore persistent chapter voice & video cache (resume support)
+        uses: actions/cache@v4
+        with:
+          path: cache/v1_3
+          key: v13-prod-${{ hashFiles('episodes/nokia_v13_documentary.json', 'remotion/src/**') }}
+          restore-keys: |
+            v13-prod-
+
+      - name: Install FFmpeg, Chromium and Python dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg chromium-browser || sudo apt-get install -y ffmpeg chromium
+          pip install requests
+
+      - name: Install Remotion compositor dependencies and typecheck
+        working-directory: remotion
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+          npm run typecheck
+
+      - name: Run full automated test suite before production
+        run: python -m unittest discover -s tests -v
+
+      - name: Run V1.3 Full 10–15 Min Documentary Production (Chapter-Checkpointed)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          CHROME_BIN=$(command -v google-chrome || command -v chromium-browser || command -v chromium)
+          echo "Using browser: $CHROME_BIN"
+          export REMOTION_BROWSER_EXECUTABLE="$CHROME_BIN"
+          EXTRA_FLAG=""
+          if [ "${{ github.event.inputs.bypass_voice_cache }}" = "true" ]; then
+            EXTRA_FLAG="--bypass-voice-cache"
+          fi
+          python studio.py produce "${{ github.event.inputs.episode_pack || 'episodes/nokia_v13_documentary.json' }}" \
+            --out output/nokia_v13_documentary \
+            --voice "${{ github.event.inputs.voice || 'Achird' }}" \
+            --model "${{ github.event.inputs.model || 'gemini-2.5-flash-preview-tts' }}" \
+            $EXTRA_FLAG
+
+      - name: Publish V1.3 Quality Verification Report to Job Summary
+        if: always()
+        run: |
+          if [ -f output/nokia_v13_documentary/quality_verification_report.md ]; then
+            cat output/nokia_v13_documentary/quality_verification_report.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Complete V1.3 Documentary Deliverables ZIP & Production Folder
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nokia-v13-full-documentary-${{ github.run_number }}
+          path: |
+            output/nokia_v13_documentary/
+          if-no-files-found: warn
+          retention-days: 14

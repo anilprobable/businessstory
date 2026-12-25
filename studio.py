@@ -7,6 +7,11 @@ from urllib.parse import urlsplit
 
 from engine.audio import DEFAULT_VOICE
 from engine.casting import build_cast_registry, validate_cast_continuity
+from engine.documentary import (
+    DEFAULT_APPROVED_MODEL,
+    DEFAULT_APPROVED_VOICE,
+    produce_full_documentary,
+)
 from engine.pipeline import (
     PipelineBlockedError,
     collect_dependency_versions,
@@ -195,6 +200,16 @@ def main():
     sp.add_argument("pack", type=Path)
     sp.add_argument("--out", type=Path, required=True)
 
+    prod = sub.add_parser("produce", help="V1.3 Quality Gate 5: Produce complete 10–15 min cinematic documentary, QC & ZIP bundle")
+    prod.add_argument("pack", type=Path, help="Reusable V1.3 documentary episode spec JSON (any company)")
+    prod.add_argument("--out", type=Path, required=True)
+    prod.add_argument("--voice", default=DEFAULT_APPROVED_VOICE, help=f"Approved Gemini TTS voice (default: {DEFAULT_APPROVED_VOICE})")
+    prod.add_argument("--model", default=DEFAULT_APPROVED_MODEL, help=f"Gemini TTS model (default: {DEFAULT_APPROVED_MODEL})")
+    prod.add_argument("--chapters", nargs="*", default=None, help="Optional subset of chapter IDs for partial/resumed runs")
+    prod.add_argument("--no-render", action="store_true", help="Run voice, timeline, SRT & metadata export without Remotion video render")
+    prod.add_argument("--force-rerender", action="store_true", help="Bypass cached chapter MP4 renders")
+    prod.add_argument("--bypass-voice-cache", action="store_true", help="Regenerate fresh Gemini TTS audio for every chapter")
+
     a = p.parse_args()
     repo_root = Path(__file__).resolve().parent
 
@@ -319,6 +334,28 @@ def main():
         print(f"READY_FOR_SCREENPLAY_REVIEW ({artifacts['planned_seconds']}s): {artifacts['screenplay_md']}")
         print(f"Subtitles SRT: {artifacts['subtitles_srt']}")
         print(f"YouTube Package: {artifacts['youtube_package_md']}")
+        return 0
+
+    if a.command == "produce":
+        try:
+            pack = json.loads(a.pack.read_text(encoding="utf-8"))
+            result = produce_full_documentary(
+                pack=pack,
+                out_dir=a.out,
+                repo_root=repo_root,
+                voice=a.voice,
+                model=a.model,
+                render_video=not a.no_render,
+                force_rerender=a.force_rerender,
+                bypass_voice_cache=a.bypass_voice_cache,
+                only_chapters=a.chapters,
+            )
+        except (PipelineBlockedError, ValueError, OSError, TypeError, KeyError) as exc:
+            print(f"BLOCKED: {exc}")
+            return 1
+        print(f"{result['status']}: {result['output_mp4'] or result['qc_report']}")
+        print(f"QC Report: {result['qc_report']}")
+        print(f"Deliverables ZIP: {result['zip_package']}")
         return 0
 
     return 1

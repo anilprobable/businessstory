@@ -1,0 +1,431 @@
+{
+  "schema_version": "v1.3",
+  "company": "Nokia",
+  "has_decline": true,
+  "title": "Nokia — The Rise, Fall and Reinvention of a Mobile Phone Empire",
+  "visual_style": "cinematic_2d",
+  "character_policy": "episode_specific",
+  "youtube": {
+    "primary_title": "Nokia की कहानी: Mobile की दुनिया पर राज करने वाली Company कैसे पिछड़ गई?",
+    "alternative_titles": [
+      "1865 Paper Mill से Mobile Empire तक — Nokia की 150 साल की असली Business Story",
+      "क्या Nokia सच में खत्म हो गई? Nokia के Rise, Fall और Reinvention की पूरी कहानी",
+      "Nokia Business Case Study (Hinglish): एक Mobile Leader को Ecosystem Shift ने कैसे बदला?"
+    ],
+    "description_intro": "एक समय था जब mobile phone का मतलब ही Nokia हुआ करता था। लेकिन Nokia की शुरुआत किसी tech lab से नहीं, 1865 में Finland की एक wood pulp mill से हुई थी। इस evidence-based Hinglish documentary में जानिए Nokia के 150 साल के rise, smartphone disruption, Microsoft deal और B2B telecom reinvention की पूरी कहानी — और हर entrepreneur के लिए सबसे बड़े business lessons.",
+    "hashtags": ["#NokiaStory", "#BusinessDocumentary", "#Hinglish", "#BusinessCaseStudy", "#Entrepreneurship", "#BusinessStoryStudio"],
+    "thumbnail": {
+      "headlineTop": "Nokia की कहानी",
+      "headlineAccent": "Mobile Empire कैसे पिछड़ा?",
+      "subline": "1865 Paper Mill से Telecom Reinvention तक"
+    }
+  },
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Nokia Form 20-F 2015 — General facts on Nokia",
+      "publisher": "Nokia Corporation",
+      "url": "https://www.nokia.com/system/files/files/nokia_form_20-f_2015_uk.pdf#page=128"
+    },
+    {
+      "id": "s2",
+      "title": "Nokia Annual Report 2021 — Our history",
+      "publisher": "Nokia Corporation",
+      "url": "https://www.nokia.com/sites/default/files/2022-03/Nokia_Annual_Report_2021.pdf#page=24"
+    },
+    {
+      "id": "s3",
+      "title": "Nokia completes sale of substantially all of its Devices & Services business to Microsoft",
+      "publisher": "Nokia Newsroom",
+      "url": "https://www.nokia.com/newsroom/nokia-completes-sale-of-substantially-all-of-its-devices--services-business-to-microsoft/"
+    },
+    {
+      "id": "s4",
+      "title": "Nokia celebrates first day of combined operations with Alcatel-Lucent",
+      "publisher": "Nokia Newsroom",
+      "url": "https://www.nokia.com/newsroom/nokia-celebrates-first-day-of-combined-operations-with-alcatel-lucent/"
+    },
+    {
+      "id": "s5",
+      "title": "Nokia Annual Report 2016 — Form 20-F Business Overview",
+      "publisher": "Nokia Corporation",
+      "url": "https://www.nokia.com/sites/default/files/2018-09/nokia_ar16_en.pdf"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "statement": "Nokia began in 1865 when mining engineer Fredrik Idestam established a wood pulp mill for paper manufacturing in Finland, later expanding in 1868 to the Nokianvirta river and forming Nokia Ab in 1871 with Leo Mechelin.",
+      "evidence_note": "Documented in Nokia Form 20-F and Annual Report corporate history.",
+      "classification": "verified_fact",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c2",
+      "statement": "In 1967, Nokia Ab merged with Finnish Rubber Works and Finnish Cable Works to create the modern Nokia Corporation spanning forestry, rubber, cables, and early electronics.",
+      "evidence_note": "Documented in Nokia corporate history filings.",
+      "classification": "verified_fact",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c3",
+      "statement": "During the 1980s and 1990s, Nokia divested legacy industrial divisions and focused on telecommunications networks and GSM mobile phones, becoming widely known worldwide as a mobile phone leader.",
+      "evidence_note": "Documented in Nokia historical overview in annual reports.",
+      "classification": "verified_fact",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c4",
+      "statement": "In the late 2000s, mobile competition shifted from standalone hardware durability toward touch-first smartphone operating systems and third-party app ecosystems led by iOS and Android.",
+      "evidence_note": "Documented in Nokia Form 20-F competitive strategy history.",
+      "classification": "verified_fact",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c5",
+      "statement": "In 2011, Nokia partnered with Microsoft to adopt Windows Phone as its primary smartphone platform in an effort to build a competing third ecosystem.",
+      "evidence_note": "Documented in Nokia Form 20-F and Annual Report history.",
+      "classification": "verified_fact",
+      "source_ids": ["s1", "s2"]
+    },
+    {
+      "id": "c6",
+      "statement": "In April 2014, Nokia completed the sale of substantially all of its Devices & Services business to Microsoft, while Nokia Corporation itself continued operating.",
+      "evidence_note": "Official Nokia Newsroom completion announcement and Form 20-F.",
+      "classification": "verified_fact",
+      "source_ids": ["s1", "s3"]
+    },
+    {
+      "id": "c7",
+      "statement": "In January 2016, Nokia began combined operations with Alcatel-Lucent, uniting mobile networks, fixed broadband, IP/optical infrastructure, and Nokia Bell Labs.",
+      "evidence_note": "Official Nokia Newsroom release and Nokia 2016 Annual Report.",
+      "classification": "verified_fact",
+      "source_ids": ["s4", "s5"]
+    },
+    {
+      "id": "c8",
+      "statement": "Nokia operates as a global B2B telecommunications network technology and patent licensing company (including Nokia Technologies) rather than a consumer handset manufacturer.",
+      "evidence_note": "Documented in Nokia 2016 and 2021 Annual Reports.",
+      "classification": "verified_fact",
+      "source_ids": ["s2", "s5"]
+    },
+    {
+      "id": "c9",
+      "statement": "Nokia's 150-year evolution shows that sustainable survival requires shifting business models when value migrates from hardware products to software ecosystems or B2B infrastructure.",
+      "evidence_note": "Analytical business takeaway synthesized from Nokia's documented pivots.",
+      "classification": "analytical_interpretation",
+      "source_ids": ["s1", "s2", "s3", "s4"]
+    }
+  ],
+  "characters": [
+    {
+      "id": "mill_worker",
+      "role": "1865 Wood Pulp Mill Worker",
+      "profession": "Industrial mill craftsman",
+      "era": "1860s Finland",
+      "age_range": "34–42",
+      "hairstyle": "Short cropped hair beneath wool tweed flat cap, trimmed mustache",
+      "body_language": "Grounded physical craftsmanship",
+      "portrayal": "fictional_composite",
+      "design_brief": "Original painterly 2D illustrated Finnish mill craftsman in rolled coarse linen, wool waistcoat, and oiled-leather apron."
+    },
+    {
+      "id": "cable_engineer",
+      "role": "1960s–1980s Cable & Telecom Engineer",
+      "profession": "Telecommunications R&D engineer",
+      "era": "1967–1980s Finland",
+      "age_range": "30–38",
+      "hairstyle": "Neat side-parted period hair",
+      "body_language": "Curious analytical bench focus",
+      "portrayal": "fictional_composite",
+      "design_brief": "Original painterly 2D illustrated laboratory engineer in period lab coat working with copper cables and early radio oscilloscopes."
+    },
+    {
+      "id": "mobile_engineer",
+      "role": "1990s–2000s Mobile Hardware Engineer",
+      "profession": "Mobile handset engineer",
+      "era": "Late 1990s–2000s",
+      "age_range": "28–36",
+      "hairstyle": "Swept dark brown hair with thin rectangular eyeglasses",
+      "body_language": "Composed technical precision",
+      "portrayal": "fictional_composite",
+      "design_brief": "Original painterly 2D illustrated Nordic mobile engineer in slate ribbed knit sweater testing unbranded keypad prototypes."
+    },
+    {
+      "id": "strategy_executive",
+      "role": "Corporate Strategy Executive",
+      "profession": "Business strategy analyst",
+      "era": "2011–2016",
+      "age_range": "42–50",
+      "hairstyle": "Salt-and-pepper swept hair, rectangular glasses",
+      "body_language": "Measured executive composure",
+      "portrayal": "fictional_composite",
+      "design_brief": "Original painterly 2D illustrated strategist in tailored navy blazer analyzing competing smartphone ecosystems and telecom restructuring."
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch01_empire",
+      "title": "Chapter 1 — The Mobile Phone Empire",
+      "target_seconds": 58,
+      "lead_in_sec": 0.8,
+      "tail_pad_sec": 0.9,
+      "palette_mode": "growth_boom",
+      "kind": "factual",
+      "claim_ids": ["c1", "c3", "c6"],
+      "emotional_direction": "Warm nostalgic curiosity building into an intriguing twist; pause naturally before the final surprise reveal.",
+      "narration_display": "एक समय था, जब mobile phone का मतलब ही Nokia हुआ करता था। घर में पहला phone हो, मजबूत battery का भरोसा हो, या हाथ से गिरकर भी न टूटने वाला handset — करोड़ों लोगों के लिए Nokia सिर्फ एक brand नहीं, एक emotion था। लेकिन आखिर ऐसा क्या हुआ कि mobile की दुनिया पर राज करने वाली इस company ने अपना सबसे मशहूर business खो दिया? और सबसे दिलचस्प बात — Nokia की शुरुआत mobile phone से हुई ही नहीं थी। न ही किसी software lab से। आज हम जानेंगे Nokia के 150 साल के rise, setback और reinvention की असली कहानी।",
+      "speech_text": "एक समय था, जब mobile phone का मतलब ही Nokia हुआ करता था। घर में पहला phone हो, मजबूत battery का भरोसा हो, या हाथ से गिरकर भी न टूटने वाला handset — करोड़ों लोगों के लिए Nokia सिर्फ एक brand नहीं, एक emotion था। लेकिन आखिर ऐसा क्या हुआ कि mobile की दुनिया पर राज करने वाली इस company ने अपना सबसे मशहूर business खो दिया? और सबसे दिलचस्प बात — Nokia की शुरुआत mobile phone से हुई ही नहीं थी। न ही किसी software lab से। आज हम जानेंगे Nokia के एक सौ पचास साल के rise, setback और reinvention की असली कहानी।",
+      "story_framework": {
+        "what_happened": "Nokia became synonymous with mobile phones globally before losing its consumer handset business.",
+        "why_it_happened": "Consumers trusted its hardware durability, yet technology shifts later redefined the entire market.",
+        "decision_made": "Sets up the documentary investigation into Nokia's 150-year pivots.",
+        "business_impact": "Frames why even iconic market leaders face existential reinvention moments.",
+        "what_next": "Jumps back to 1865 Finland to reveal Nokia's unexpected industrial origins.",
+        "viewer_lesson": "Great business stories are rarely simple rises or downfalls."
+      },
+      "shots": [
+        {"id": "c1_s1", "template": "nostalgia_hook", "weight": 1.3, "label": "Illustrative recreation", "year_tag": "Chapter 1 · The Hook", "headline": "The Mobile Phone Empire", "subheadline": "Jab mobile phone ka matlab hi Nokia hota tha"},
+        {"id": "c1_s2", "template": "macro_product_workbench", "weight": 1.0, "label": "Illustrative recreation", "character_ids": ["mobile_engineer"]},
+        {"id": "c1_s3", "template": "business_timeline", "weight": 1.2, "label": "Data visualization", "headline": "150 Years of Reinvention", "subheadline": "From Nordic wood pulp to global mobile devices and telecom networks", "source_footer": "Nokia Form 20-F 2015 & Annual Report 2021", "milestones": [{"year": "1865", "label": "Wood Pulp Mill", "sublabel": "Tampere, Finland", "highlight": true}, {"year": "1967", "label": "Nokia Corp.", "sublabel": "3-Way Merger"}, {"year": "1990s", "label": "Mobile Boom", "sublabel": "Global GSM Leader", "highlight": true}, {"year": "2014", "label": "Devices Sale", "sublabel": "Sold to Microsoft"}, {"year": "2016+", "label": "Networks & IP", "sublabel": "Alcatel-Lucent + Bell Labs", "highlight": true}]},
+        {"id": "c1_s4", "template": "wide_historic_mill", "weight": 1.1, "label": "Illustrative recreation"}
+      ]
+    },
+    {
+      "id": "ch02_origins",
+      "title": "Chapter 2 — The Unexpected Beginning (1865)",
+      "target_seconds": 66,
+      "lead_in_sec": 0.55,
+      "tail_pad_sec": 0.85,
+      "palette_mode": "mill_1865",
+      "kind": "factual",
+      "claim_ids": ["c1"],
+      "emotional_direction": "Warm, optimistic historical storytelling; paint a vivid picture of 1865 Finland, timber, and water-powered craft.",
+      "narration_display": "इस कहानी की शुरुआत आज से डेढ़ सौ साल पहले, 1865 के Finland में होती है। Mining engineer Fredrik Idestam ने एक बड़ा market opportunity देखा। Europe में अखबार और किताबों के साथ paper की demand तेजी से बढ़ रही थी, लेकिन पारंपरिक तरीके से कागज बनाना महंगा था। Finland के पास दो बड़ी प्राकृतिक ताकतें थीं — घने जंगल और तेज बहती नदियाँ। Idestam ने Tampere में पानी की ताकत से चलने वाली एक wood pulp mill शुरू की। 1868 में उन्होंने Nokianvirta नदी के किनारे दूसरी बड़ी mill लगाई, जहाँ बेहतर hydropower मिला। और 1871 में अपने साथी Leo Mechelin के साथ मिलकर इसे Nokia Ab नाम की shared company बनाया। यानी जिस नाम को दुनिया ने mobile phones से जाना, उसकी असली बुनियाद लकड़ी, पानी और कागज के business में रखी गई थी।",
+      "speech_text": "इस कहानी की शुरुआत आज से डेढ़ सौ साल पहले, अट्ठारह सौ पैंसठ के Finland में होती है। Mining engineer Fredrik Idestam ने एक बड़ा market opportunity देखा। Europe में अखबार और किताबों के साथ paper की demand तेजी से बढ़ रही थी, लेकिन पारंपरिक तरीके से कागज बनाना महंगा था। Finland के पास दो बड़ी प्राकृतिक ताकतें थीं — घने जंगल और तेज बहती नदियाँ। Idestam ने Tampere में पानी की ताकत से चलने वाली एक wood pulp mill शुरू की। अठारह सौ अड़सठ में उन्होंने Nokianvirta नदी के किनारे दूसरी बड़ी mill लगाई, जहाँ बेहतर hydropower मिला। और अठारह सौ इकहत्तर में अपने साथी Leo Mechelin के साथ मिलकर इसे Nokia Ab नाम की shared company बनाया। यानी जिस नाम को दुनिया ने mobile phones से जाना, उसकी असली बुनियाद लकड़ी, पानी और कागज के business में रखी गई थी।",
+      "story_framework": {
+        "what_happened": "Fredrik Idestam founded a groundwood pulp mill in 1865 and expanded to the Nokianvirta river in 1868, forming Nokia Ab in 1871.",
+        "why_it_happened": "Rising European paper demand met Finland's abundant timber and hydropower.",
+        "decision_made": "Scaled production on a stronger river site and structured a shared company with Leo Mechelin.",
+        "business_impact": "Created a durable industrial base and gave the company the Nokia name.",
+        "what_next": "Industrial expansion pushed Nokia into broader Nordic manufacturing partnerships.",
+        "viewer_lesson": "Strong businesses often start by matching local natural advantages to growing demand."
+      },
+      "shots": [
+        {"id": "c2_s1", "template": "wide_historic_mill", "weight": 1.1, "label": "Illustrative recreation"},
+        {"id": "c2_s2", "template": "macro_grindstone", "weight": 1.1, "label": "Illustrative recreation"},
+        {"id": "c2_s3", "template": "medium_mill_worker", "weight": 1.2, "label": "Illustrative recreation", "character_ids": ["mill_worker"]},
+        {"id": "c2_s4", "template": "closeup_mill_worker", "weight": 1.0, "label": "Illustrative recreation", "character_ids": ["mill_worker"]}
+      ]
+    },
+    {
+      "id": "ch03_transformation",
+      "title": "Chapter 3 — Transformation & The 1967 Merger",
+      "target_seconds": 66,
+      "lead_in_sec": 0.55,
+      "tail_pad_sec": 0.85,
+      "palette_mode": "mill_1865",
+      "kind": "factual",
+      "claim_ids": ["c2"],
+      "emotional_direction": "Analytical clarity with rising curiosity; explain why a paper mill merged with rubber and cable companies.",
+      "narration_display": "अब सवाल उठता है — एक paper mill से electronics और telecom तक का रास्ता कैसे खुला? असल में Finland एक छोटा domestic market था, जहाँ सिर्फ एक resource-based industry पर निर्भर रहना risky था। बिजली और industrial infrastructure की जरूरतें आपस में जुड़ी हुई थीं। इसी सोच के साथ 1967 में एक बड़ा turning point आया। तीन अलग-अलग Finnish companies — Nokia Ab, Finnish Rubber Works और Finnish Cable Works — एक साथ मिल गईं और बनी modern Nokia Corporation। सोचिए, एक ही company एक तरफ paper और rubber boots बना रही थी, तो दूसरी तरफ power और telephone cables। उस समय शायद किसी को अंदाजा नहीं था कि Finnish Cable Works के अंदर चल रहा छोटा-सा electronics विभाग, आने वाले दशकों में पूरी company की किस्मत बदल देगा।",
+      "speech_text": "अब सवाल उठता है — एक paper mill से electronics और telecom तक का रास्ता कैसे खुला? असल में Finland एक छोटा domestic market था, जहाँ सिर्फ एक resource-based industry पर निर्भर रहना risky था। बिजली और industrial infrastructure की जरूरतें आपस में जुड़ी हुई थीं। इसी सोच के साथ उन्नीस सौ सड़सठ में एक बड़ा turning point आया। तीन अलग-अलग Finnish companies — Nokia Ab, Finnish Rubber Works और Finnish Cable Works — एक साथ मिल गईं और बनी modern Nokia Corporation। सोचिए, एक ही company एक तरफ paper और rubber बना रही थी, तो दूसरी तरफ power और telephone cables। उस समय शायद किसी को अंदाजा नहीं था कि Finnish Cable Works के अंदर चल रहा छोटा-सा electronics विभाग, आने वाले दशकों में पूरी company की किस्मत बदल देगा।",
+      "story_framework": {
+        "what_happened": "In 1967, Nokia Ab, Finnish Rubber Works, and Finnish Cable Works merged into Nokia Corporation.",
+        "why_it_happened": "Diversification stabilized cyclical Nordic resource businesses and pooled industrial capital.",
+        "decision_made": "Consolidated three related industrial firms and invested in cable-side electronics R&D.",
+        "business_impact": "Created the corporate scale and electronics talent needed to enter telecommunications.",
+        "what_next": "The electronics division shifted from cables into digital telecom switching and radio.",
+        "viewer_lesson": "Adjacent capabilities inside a legacy business can become tomorrow's main growth engine."
+      },
+      "shots": [
+        {"id": "c3_s1", "template": "business_model_diagram", "weight": 1.3, "label": "Data visualization", "year_tag": "1967 Consolidation", "headline": "Three Industrial Pillars Become One", "subheadline": "Modern Nokia Corporation (Nokia Oyj)", "source_footer": "Nokia Form 20-F 2015 & Annual Report 2021", "items": [{"title": "Nokia Ab", "detail": "Wood pulp, paper & hydropower"}, {"title": "Finnish Rubber Works", "detail": "Industrial rubber & footwear"}, {"title": "Finnish Cable Works", "detail": "Power cables & early electronics", "accent": true}]},
+        {"id": "c3_s2", "template": "rd_lab_over_shoulder", "weight": 1.2, "label": "Illustrative recreation", "year_tag": "1960s–1970s", "headline": "Cable Works Electronics Lab", "character_ids": ["cable_engineer"]},
+        {"id": "c3_s3", "template": "comparison_chart", "weight": 1.0, "label": "Data visualization", "year_tag": "Strategic Portfolio Shift", "headline": "From Commodity Mills to High-Leverage Tech", "subheadline": "Why Nokia moved capital from legacy manufacturing toward electronics", "source_footer": "Nokia Annual Report 2021", "items": [{"title": "Legacy Forestry & Rubber", "detail": "Mature cyclical domestic demand", "value": 45}, {"title": "Cables & Digital Electronics", "detail": "High-growth global telecom infrastructure", "value": 90, "accent": true}]}
+      ]
+    },
+    {
+      "id": "ch04_telecom",
+      "title": "Chapter 4 — Entry Into Telecommunications",
+      "target_seconds": 66,
+      "lead_in_sec": 0.55,
+      "tail_pad_sec": 0.85,
+      "palette_mode": "lab_1990s",
+      "kind": "factual",
+      "claim_ids": ["c2", "c3"],
+      "emotional_direction": "Focused technological optimism; explain digital cellular standards and Nokia's bold divestment simply.",
+      "narration_display": "1980s और 1990s के दौर में दुनिया की communication technology एक बड़े बदलाव से गुजर रही थी — analog networks से digital cellular networks की तरफ। और यहीं Nokia ने अपने इतिहास का सबसे bold strategic फैसला लिया। एक conglomerate की तरह हर business को चलाने के बजाय, Nokia ने धीरे-धीरे अपने पुराने paper, rubber और non-telecom businesses को छोड़ दिया। कंपनी ने अपना पूरा capital और engineering focus सिर्फ दो चीज़ों पर लगाया — telecom network equipment और digital mobile phones। Europe में जब GSM digital mobile standard बना, तो Nokia उसके सबसे शुरुआती खिलाड़ियों में शामिल था। एक open global standard पर भरोसा करने का मतलब था कि Nokia के phones और network gear सिर्फ Finland नहीं, पूरी दुनिया में बेचे जा सकते थे।",
+      "speech_text": "1980s और 1990s के दौर में दुनिया की communication technology एक बड़े बदलाव से गुजर रही थी — analog networks से digital cellular networks की तरफ। और यहीं Nokia ने अपने इतिहास का सबसे bold strategic फैसला लिया। एक conglomerate की तरह हर business को चलाने के बजाय, Nokia ने धीरे-धीरे अपने पुराने paper, rubber और non-telecom businesses को छोड़ दिया। कंपनी ने अपना पूरा capital और engineering focus सिर्फ दो चीज़ों पर लगाया — telecom network equipment और digital mobile phones। Europe में जब GSM digital mobile standard बना, तो Nokia उसके सबसे शुरुआती खिलाड़ियों में शामिल था। एक open global standard पर भरोसा करने का मतलब था कि Nokia के phones और network gear सिर्फ Finland नहीं, पूरी दुनिया में बेचे जा सकते थे।",
+      "story_framework": {
+        "what_happened": "Nokia divested legacy industrial divisions in the 1980s–1990s to focus on telecom networks and GSM mobile phones.",
+        "why_it_happened": "Open digital cellular standards (GSM) unlocked borderless international telecom demand.",
+        "decision_made": "Exited legacy industries and concentrated R&D on telecommunications.",
+        "business_impact": "Positioned Nokia ahead of slower conglomerates as mobile telephony went mainstream.",
+        "what_next": "Triggered Nokia's golden era of global mobile handset dominance.",
+        "viewer_lesson": "Strategic focus—knowing what to exit—creates the fuel to win a new market."
+      },
+      "shots": [
+        {"id": "c4_s1", "template": "rd_lab_over_shoulder", "weight": 1.1, "label": "Illustrative recreation", "year_tag": "1980s", "headline": "Digital Switching & Radio Engineering", "character_ids": ["cable_engineer"]},
+        {"id": "c4_s2", "template": "business_model_diagram", "weight": 1.1, "label": "Data visualization", "year_tag": "1990s Focus Pivot", "headline": "Sharpening the Core Business Model", "subheadline": "End-to-End GSM Networks + Mobile Handsets", "source_footer": "Nokia Form 20-F 2015", "items": [{"title": "Legacy Units Divested", "detail": "Freed capital from paper & rubber"}, {"title": "GSM Radio Standards", "detail": "Interoperable across global carriers", "accent": true}, {"title": "Consumer Handsets", "detail": "Mass-market design & manufacturing", "accent": true}]},
+        {"id": "c4_s3", "template": "macro_product_workbench", "weight": 1.2, "label": "Illustrative recreation", "character_ids": ["mobile_engineer"]}
+      ]
+    },
+    {
+      "id": "ch05_golden_era",
+      "title": "Chapter 5 — The Golden Era of Mobile Phones",
+      "target_seconds": 72,
+      "lead_in_sec": 0.55,
+      "tail_pad_sec": 0.85,
+      "palette_mode": "growth_boom",
+      "kind": "factual",
+      "claim_ids": ["c3"],
+      "emotional_direction": "Confident, energetic storytelling excitement celebrating Nokia's global product innovation and consumer trust.",
+      "narration_display": "इसके बाद आया Nokia का golden era। 1990s के आखिर और 2000s के पूरे दशक में Nokia दुनिया का सबसे पहचाना जाने वाला mobile phone brand बन गया। लेकिन इसके पीछे सिर्फ किस्मत नहीं थी — इसके पीछे तीन ठोस business strengths थीं। पहली, भरोसेमंद hardware engineering: strong signal, लंबी battery life और टिकाऊ build quality। दूसरी, हर तरह के customer के लिए सही product — budget first-time buyers से लेकर business professionals तक। और तीसरी, दुनिया के कोने-कोने तक फैली distribution और supply chain। भारत जैसे उभरते बाजारों में लाखों लोगों के हाथ में पहला mobile phone Nokia का ही था। उस दौर में ऐसा लगता था मानो Nokia की बादशाहत को कोई हिला ही नहीं सकता। लेकिन business की दुनिया में सबसे बड़ा खतरा अक्सर तब पैदा होता है, जब सब कुछ सबसे अच्छा चल रहा हो।",
+      "speech_text": "इसके बाद आया Nokia का golden era। 1990s के आखिर और 2000s के पूरे दशक में Nokia दुनिया का सबसे पहचाना जाने वाला mobile phone brand बन गया। लेकिन इसके पीछे सिर्फ किस्मत नहीं थी — इसके पीछे तीन ठोस business strengths थीं। पहली, भरोसेमंद hardware engineering: strong signal, लंबी battery life और टिकाऊ build quality। दूसरी, हर तरह के customer के लिए सही product — budget buyers से लेकर business professionals तक। और तीसरी, दुनिया के कोने-कोने तक फैली distribution और supply chain। भारत जैसे उभरते बाजारों में लाखों लोगों के हाथ में पहला mobile phone Nokia का ही था। उस दौर में ऐसा लगता था मानो Nokia की बादशाहत को कोई हिला ही नहीं सकता। लेकिन business की दुनिया में सबसे बड़ा खतरा अक्सर तब पैदा होता है, जब सब कुछ सबसे अच्छा चल रहा हो।",
+      "story_framework": {
+        "what_happened": "Nokia became the globally recognized mobile phone leader across developed and emerging markets.",
+        "why_it_happened": "Hardware durability, intuitive design, broad segmentation, and deep global distribution.",
+        "decision_made": "Scaled global handset manufacturing and distribution across every price tier.",
+        "business_impact": "Unmatched household brand trust and massive global volume.",
+        "what_next": "A sudden shift in 2007+ redefined what consumers expected from a phone.",
+        "viewer_lesson": "Peak market dominance can mask the arrival of a completely different competitive game."
+      },
+      "shots": [
+        {"id": "c5_s1", "template": "macro_product_workbench", "weight": 1.1, "label": "Illustrative recreation", "character_ids": ["mobile_engineer"]},
+        {"id": "c5_s2", "template": "global_expansion_map", "weight": 1.2, "label": "Data visualization", "year_tag": "Late 1990s–2000s", "headline": "From Finland to Every Corner of the World", "source_footer": "Nokia Annual Report 2021"},
+        {"id": "c5_s3", "template": "comparison_chart", "weight": 1.1, "label": "Data visualization", "year_tag": "Competitive Advantages", "headline": "Three Pillars of Nokia's Mobile Boom", "subheadline": "Why customers worldwide chose Nokia first", "source_footer": "Nokia Form 20-F 2015", "items": [{"title": "Hardware Durability & Battery", "detail": "Built for daily reliability", "value": 95, "accent": true}, {"title": "Broad Product Portfolio", "detail": "Entry-level to enterprise phones", "value": 88}, {"title": "Global Retail Distribution", "detail": "Deep reach across India, Europe & Africa", "value": 92, "accent": true}]},
+        {"id": "c5_s4", "template": "medium_engineer_suspense", "weight": 1.0, "label": "Illustrative recreation", "character_ids": ["mobile_engineer"]}
+      ]
+    },
+    {
+      "id": "ch06_smartphone_shift",
+      "title": "Chapter 6 — The Smartphone Revolution",
+      "target_seconds": 72,
+      "lead_in_sec": 0.55,
+      "tail_pad_sec": 0.85,
+      "palette_mode": "tension_drama",
+      "kind": "factual",
+      "claim_ids": ["c4"],
+      "emotional_direction": "Clear explanatory suspense; make the difference between hardware competition and software ecosystem competition crystal clear.",
+      "narration_display": "2007 के बाद mobile industry में एक ऐसा भूकंप आया, जिसने पूरे game के नियम बदल दिए। इस बदलाव को आसान भाषा में समझिए। पहले competition था hardware बनाम hardware — किसका phone ज्यादा मजबूत है, किसकी battery ज्यादा चलती है, किसका keypad बेहतर है। इसमें Nokia champion था। लेकिन Apple के iOS और Google के Android ने लड़ाई को hardware से हटाकर software ecosystem पर ला खड़ा किया। अब phone सिर्फ call करने की मशीन नहीं था — वो एक pocket computer बन गया था, जिसकी असली ताकत उसके touchscreen experience, modern operating system और लाखों third-party apps में थी। जितने ज्यादा apps, उतने ज्यादा users; और जितने ज्यादा users, उतने ज्यादा developers। इस flywheel को तोड़ना सिर्फ अच्छा hardware बनाकर संभव नहीं था।",
+      "speech_text": "2007 के बाद mobile industry में एक ऐसा भूकंप आया, जिसने पूरे game के नियम बदल दिए। इस बदलाव को आसान भाषा में समझिए। पहले competition था hardware बनाम hardware — किसका phone ज्यादा मजबूत है, किसकी battery ज्यादा चलती है, किसका keypad बेहतर है। इसमें Nokia champion था। लेकिन Apple के iOS और Google के Android ने लड़ाई को hardware से हटाकर software ecosystem पर ला खड़ा किया। अब phone सिर्फ call करने की मशीन नहीं था — वो एक pocket computer बन गया था, जिसकी असली ताकत उसके touchscreen experience, modern operating system और लाखों third-party apps में थी। जितने ज्यादा apps, उतने ज्यादा users; और जितने ज्यादा users, उतने ज्यादा developers। इस flywheel को तोड़ना सिर्फ अच्छा hardware बनाकर संभव नहीं था।",
+      "story_framework": {
+        "what_happened": "iOS and Android shifted smartphones from keypad hardware to touch operating systems and app ecosystems.",
+        "why_it_happened": "Consumers wanted web, apps, and fluid touch software rather than just calling reliability.",
+        "decision_made": "Competitors built two-sided developer-and-user app ecosystems.",
+        "business_impact": "Nokia's hardware engineering edge stopped being the primary buying factor in high-margin smartphones.",
+        "what_next": "Nokia faced intense pressure to modernize its smartphone software strategy.",
+        "viewer_lesson": "Competing with better hardware cannot win when customers have moved to a software ecosystem."
+      },
+      "shots": [
+        {"id": "c6_s1", "template": "comparison_chart", "weight": 1.3, "label": "Data visualization", "year_tag": "2007+ Industry Inflection", "headline": "Hardware Competition vs. Ecosystem Competition", "subheadline": "Why app platforms changed how mobile companies won customers", "source_footer": "Nokia Form 20-F 2015", "items": [{"title": "Old Game: Standalone Hardware", "detail": "Battery, radio signal, physical durability", "value": 64}, {"title": "New Game: Touch OS + App Ecosystem", "detail": "Developer flywheel, cloud services & touch UX", "value": 98, "accent": true}]},
+        {"id": "c6_s2", "template": "boardroom_strategy", "weight": 1.2, "label": "Illustrative recreation", "year_tag": "2008–2010", "headline": "The Ecosystem Flywheel Challenge", "character_ids": ["strategy_executive"]},
+        {"id": "c6_s3", "template": "medium_engineer_suspense", "weight": 1.0, "label": "Illustrative recreation", "character_ids": ["mobile_engineer"]}
+      ]
+    },
+    {
+      "id": "ch07_strategic_decisions",
+      "title": "Chapter 7 — Strategic Decisions & Challenges",
+      "target_seconds": 70,
+      "lead_in_sec": 0.55,
+      "tail_pad_sec": 0.85,
+      "palette_mode": "tension_drama",
+      "kind": "factual",
+      "claim_ids": ["c4", "c5"],
+      "emotional_direction": "Measured, balanced suspense and concern; explain the 2011 Windows Phone decision fairly without blaming a single person.",
+      "narration_display": "अक्सर लोग पूछते हैं कि Nokia ने समय रहते बदलाव क्यों नहीं किया? सच ये है कि किसी एक इंसान या एक अकेले फैसले को पूरा दोष देना सही नहीं होगा। बड़े संगठनों के लिए अपना सबसे सफल business model बदलना हमेशा बेहद कठिन होता है। Nokia के पुराने software platforms नए touch-first दौर के हिसाब से तेजी से नहीं ढल पाए, जबकि दूसरी तरफ Android हर महीने नए phone makers और developers को जोड़ता जा रहा था। ऐसे में 2011 में Nokia ने एक बड़ा strategic दांव खेला — Microsoft के साथ Windows Phone की partnership। मकसद साफ था: iOS और Android के सामने तीसरा मजबूत smartphone ecosystem खड़ा करना। लेकिन developers पहले ही दो बड़े platforms पर व्यस्त थे। App gap को भरना उम्मीद से कहीं ज्यादा मुश्किल साबित हुआ, और smartphone market में Nokia पर दबाव लगातार बढ़ता गया।",
+      "speech_text": "अक्सर लोग पूछते हैं कि Nokia ने समय रहते बदलाव क्यों नहीं किया? सच ये है कि किसी एक इंसान या एक अकेले फैसले को पूरा दोष देना सही नहीं होगा। बड़े संगठनों के लिए अपना सबसे सफल business model बदलना हमेशा बेहद कठिन होता है। Nokia के पुराने software platforms नए touch-first दौर के हिसाब से तेजी से नहीं ढल पाए, जबकि दूसरी तरफ Android हर महीने नए phone makers और developers को जोड़ता जा रहा था। ऐसे में दो हजार ग्यारह में Nokia ने एक बड़ा strategic दांव खेला — Microsoft के साथ Windows Phone की partnership। मकसद साफ था: iOS और Android के सामने तीसरा मजबूत smartphone ecosystem खड़ा करना। लेकिन developers पहले ही दो बड़े platforms पर व्यस्त थे। App gap को भरना उम्मीद से कहीं ज्यादा मुश्किल साबित हुआ, और smartphone market में Nokia पर दबाव लगातार बढ़ता गया।",
+      "story_framework": {
+        "what_happened": "Facing rapid iOS and Android growth, Nokia partnered with Microsoft in 2011 to adopt Windows Phone.",
+        "why_it_happened": "Legacy internal platforms struggled to match modern touch ecosystems, and management aimed to differentiate via a third ecosystem.",
+        "decision_made": "Committed primary smartphone strategy to Windows Phone rather than adopting Android.",
+        "business_impact": "Persistent developer and app-ecosystem lag left Nokia's handset division under heavy market-share pressure.",
+        "what_next": "By 2013–2014, Nokia faced a defining structural choice for its Devices & Services business.",
+        "viewer_lesson": "Strategic timing matters: building a third ecosystem late faces steep network-effect barriers."
+      },
+      "shots": [
+        {"id": "c7_s1", "template": "boardroom_strategy", "weight": 1.3, "label": "Illustrative recreation", "year_tag": "2011 Strategy Crossroads", "headline": "Betting on a Third Ecosystem", "character_ids": ["strategy_executive"]},
+        {"id": "c7_s2", "template": "business_model_diagram", "weight": 1.2, "label": "Data visualization", "year_tag": "2011 Windows Phone Alliance", "headline": "The Strategic Trade-Off", "subheadline": "High Differentiation vs. Developer Ecosystem Lag", "source_footer": "Nokia Form 20-F 2015", "items": [{"title": "iOS Ecosystem", "detail": "Integrated hardware & high-spend apps"}, {"title": "Android Ecosystem", "detail": "Rapid global OEM & developer scale"}, {"title": "Windows Phone Alliance", "detail": "Differentiated hardware, smaller app catalog", "accent": true}]},
+        {"id": "c7_s3", "template": "medium_engineer_suspense", "weight": 1.0, "label": "Illustrative recreation", "character_ids": ["mobile_engineer"]}
+      ]
+    },
+    {
+      "id": "ch08_decline_handsets",
+      "title": "Chapter 8 — Exit From Mobile Phones (2014)",
+      "target_seconds": 62,
+      "lead_in_sec": 0.55,
+      "tail_pad_sec": 0.9,
+      "palette_mode": "tension_drama",
+      "kind": "factual",
+      "claim_ids": ["c6", "c8"],
+      "emotional_direction": "Reflective, clear and nuanced; distinguish the sale of the handset unit from Nokia Corporation's survival.",
+      "narration_display": "आखिरकार वो ऐतिहासिक मोड़ आया, जिसने दुनिया को चौंका दिया। April 2014 में Nokia ने अपना लगभग पूरा Devices and Services business — यानी अपना मशहूर mobile phone विभाग — Microsoft को बेचने का सौदा पूरा कर लिया। बहुत से आम लोगों को लगा कि उस दिन Nokia company हमेशा के लिए बंद हो गई। लेकिन यहीं पर सबसे बड़ी गलतफहमी होती है। Nokia ने अपना consumer handset business छोड़ा था, पूरी company नहीं। उस मुश्किल फैसले ने Nokia की balance sheet को लगातार बढ़ते handset losses से बचाया — और company के पास अब भी उसकी सबसे गहरी engineering ताकतें बची हुई थीं: telecom networks और हजारों valuable patents।",
+      "speech_text": "आखिरकार वो ऐतिहासिक मोड़ आया, जिसने दुनिया को चौंका दिया। April दो हजार चौदह में Nokia ने अपना लगभग पूरा Devices and Services business — यानी अपना मशहूर mobile phone विभाग — Microsoft को बेचने का सौदा पूरा कर लिया। बहुत से आम लोगों को लगा कि उस दिन Nokia company हमेशा के लिए बंद हो गई। लेकिन यहीं पर सबसे बड़ी गलतफहमी होती है। Nokia ने अपना consumer handset business छोड़ा था, पूरी company नहीं। उस मुश्किल फैसले ने Nokia की balance sheet को लगातार बढ़ते handset losses से बचाया — और company के पास अब भी उसकी सबसे गहरी engineering ताकतें बची हुई थीं: telecom networks और हजारों valuable patents।",
+      "story_framework": {
+        "what_happened": "In April 2014, Nokia completed the sale of substantially all its Devices & Services unit to Microsoft.",
+        "why_it_happened": "Continuing consumer handset losses threatened the broader corporate balance sheet.",
+        "decision_made": "Divested consumer mobile phones while retaining telecom network infrastructure and patent assets.",
+        "business_impact": "Ended Nokia's era as a consumer phone manufacturer but preserved capital for B2B reinvention.",
+        "what_next": "Nokia pivoted decisively into global telecom network infrastructure.",
+        "viewer_lesson": "Separating a declining flagship unit from the core enterprise can save the company."
+      },
+      "shots": [
+        {"id": "c8_s1", "template": "verified_evidence_card", "weight": 1.4, "label": "Verified historical source", "year_tag": "April 2014", "headline": "Nokia completes sale of Devices & Services business to Microsoft", "subheadline": "Official transaction completion ended Nokia's consumer handset operations while keeping Nokia Corporation intact around networks and IP.", "source_footer": "Nokia Newsroom & Form 20-F 2015"},
+        {"id": "c8_s2", "template": "business_model_diagram", "weight": 1.1, "label": "Data visualization", "year_tag": "2014 Corporate Separation", "headline": "Handset Exit ≠ Company Collapse", "subheadline": "Nokia Retained Core B2B Telecom & Patent Engines", "source_footer": "Nokia Form 20-F 2015 & Annual Report 2016", "items": [{"title": "Sold to Microsoft", "detail": "Devices & Services handset unit"}, {"title": "Retained: Networks", "detail": "Carrier radio & network equipment", "accent": true}, {"title": "Retained: Nokia Tech", "detail": "Patent portfolio & licensing", "accent": true}]},
+        {"id": "c8_s3", "template": "boardroom_strategy", "weight": 0.9, "label": "Illustrative recreation", "year_tag": "2014 Pivot", "headline": "Preparing the Next Chapter", "character_ids": ["strategy_executive"]}
+      ]
+    },
+    {
+      "id": "ch09_reinvention",
+      "title": "Chapter 9 — Reinvention & Current Position",
+      "target_seconds": 66,
+      "lead_in_sec": 0.55,
+      "tail_pad_sec": 0.85,
+      "palette_mode": "hope_reinvention",
+      "kind": "factual",
+      "claim_ids": ["c7", "c8"],
+      "emotional_direction": "Balanced, hopeful and forward-looking; show Nokia's verified B2B telecom infrastructure & Bell Labs transformation.",
+      "narration_display": "Handset business से बाहर निकलने के बाद Nokia ने वही किया, जो उसने अपनी 150 साल की history में पहले भी किया था — खुद को फिर से reinvent किया। January 2016 में Nokia ने Alcatel-Lucent के साथ combined operations शुरू किए। इस बड़े कदम ने Nokia को दुनिया की प्रमुख end-to-end telecom infrastructure कंपनियों में शामिल कर दिया — और मशहूर research institution Bell Labs को भी Nokia का हिस्सा बना दिया। आज शायद आपकी जेब में Nokia का phone न हो, लेकिन जब आप mobile data, broadband या 4G और 5G networks इस्तेमाल करते हैं, तो पीछे काम करने वाले telecom infrastructure में Nokia एक बड़ा global B2B खिलाड़ी है — Mobile Networks, Fixed और Optical Networks, Cloud Services और Nokia Technologies patent licensing के साथ।",
+      "speech_text": "Handset business से बाहर निकलने के बाद Nokia ने वही किया, जो उसने अपनी एक सौ पचास साल की history में पहले भी किया था — खुद को फिर से reinvent किया। January दो हजार सोलह में Nokia ने Alcatel-Lucent के साथ combined operations शुरू किए। इस बड़े कदम ने Nokia को दुनिया की प्रमुख end-to-end telecom infrastructure कंपनियों में शामिल कर दिया — और मशहूर research institution Bell Labs को भी Nokia का हिस्सा बना दिया। आज शायद आपकी जेब में Nokia का phone न हो, लेकिन जब आप mobile data, broadband या 4G और 5G networks इस्तेमाल करते हैं, तो पीछे काम करने वाले telecom infrastructure में Nokia एक बड़ा global B2B खिलाड़ी है — Mobile Networks, Fixed और Optical Networks, Cloud Services और Nokia Technologies patent licensing के साथ।",
+      "story_framework": {
+        "what_happened": "In January 2016, Nokia combined operations with Alcatel-Lucent, uniting telecom networks and Bell Labs.",
+        "why_it_happened": "Global data growth created durable B2B demand for mobile, fixed, IP, and optical networks.",
+        "decision_made": "Invested heavily in end-to-end telecom infrastructure scale and IP monetization.",
+        "business_impact": "Re-established Nokia as a major global B2B network technology provider across 100+ countries.",
+        "what_next": "Completes the 150-year arc from wood pulp to invisible global connectivity.",
+        "viewer_lesson": "True reinvention often means moving behind the scenes to power the infrastructure of an industry."
+      },
+      "shots": [
+        {"id": "c9_s1", "template": "verified_evidence_card", "weight": 1.1, "label": "Verified historical source", "year_tag": "January 2016", "headline": "Nokia begins combined operations with Alcatel-Lucent", "subheadline": "Integrated global mobile, fixed, IP/optical networking capabilities and brought Nokia Bell Labs into the group.", "source_footer": "Nokia Newsroom & Annual Report 2016"},
+        {"id": "c9_s2", "template": "modern_reinvention_skyline", "weight": 1.2, "label": "Illustrative recreation", "year_tag": "2016–Present", "headline": "Global B2B Telecom & Network Infrastructure"},
+        {"id": "c9_s3", "template": "business_model_diagram", "weight": 1.1, "label": "Data visualization", "year_tag": "Current Business Structure", "headline": "How Nokia Operates Today", "subheadline": "B2B Telecom Infrastructure + Innovation Licensing", "source_footer": "Nokia Annual Reports 2016 & 2021", "items": [{"title": "Mobile & Fixed Networks", "detail": "4G/5G radio, fiber & broadband"}, {"title": "IP, Optical & Cloud", "detail": "Internet backbone & network software"}, {"title": "Nokia Technologies & Bell Labs", "detail": "Patents, licensing & core research", "accent": true}]}
+      ]
+    },
+    {
+      "id": "ch10_lessons",
+      "title": "Chapter 10 — Practical Lessons for Entrepreneurs",
+      "target_seconds": 66,
+      "lead_in_sec": 0.55,
+      "tail_pad_sec": 1.5,
+      "palette_mode": "hope_reinvention",
+      "kind": "commentary",
+      "claim_ids": ["c9"],
+      "emotional_direction": "Warm, wise, reflective documentary closing ending on a memorable thought-provoking question.",
+      "narration_display": "तो एक entrepreneur, student या business professional के तौर पर Nokia की ये पूरी कहानी हमें क्या सिखाती है? पहला सबक: किसी एक दौर की शानदार सफलता अगले दौर की guarantee नहीं होती। दूसरा सबक: हमेशा ध्यान रखें कि आपका competition कब product से हटकर ecosystem में बदल रहा है — क्योंकि तब सिर्फ बेहतर hardware बनाना काफी नहीं रहता। तीसरा सबक: customer की बदलती उम्मीदों को जल्दी सुनना और अपने पुराने सफल model को खुद challenge करने की हिम्मत रखना जरूरी है। और चौथा सबक: जब कोई पुराना business model काम न करे, तो समय रहते उसे छोड़कर अपनी core strength के साथ खुद को reinvent करना ही लंबी survival का रास्ता है। अगली बार जब आप किसी आज की बड़ी tech company को देखें, तो खुद से एक सवाल जरूर पूछिए — क्या वो आने वाले अगले बदलाव के लिए तैयार है?",
+      "speech_text": "तो एक entrepreneur, student या business professional के तौर पर Nokia की ये पूरी कहानी हमें क्या सिखाती है? पहला सबक: किसी एक दौर की शानदार सफलता अगले दौर की guarantee नहीं होती। दूसरा सबक: हमेशा ध्यान रखें कि आपका competition कब product से हटकर ecosystem में बदल रहा है — क्योंकि तब सिर्फ बेहतर hardware बनाना काफी नहीं रहता। तीसरा सबक: customer की बदलती उम्मीदों को जल्दी सुनना और अपने पुराने सफल model को खुद challenge करने की हिम्मत रखना जरूरी है। और चौथा सबक: जब कोई पुराना business model काम न करे, तो समय रहते उसे छोड़कर अपनी core strength के साथ खुद को reinvent करना ही लंबी survival का रास्ता है। अगली बार जब आप किसी आज की बड़ी tech company को देखें, तो खुद से एक सवाल जरूर पूछिए — क्या वो आने वाले अगले बदलाव के लिए तैयार है?",
+      "story_framework": {
+        "what_happened": "Synthesizes Nokia's 150-year journey into four actionable business principles.",
+        "why_it_happened": "Distills documented industrial pivots into clear lessons for modern builders.",
+        "decision_made": "Equips viewers with mental models for platform shifts and reinvention.",
+        "business_impact": "Connects historical business evidence directly to modern entrepreneurial judgment.",
+        "what_next": "Leaves viewers with a timeless closing reflection on today's market leaders.",
+        "viewer_lesson": "Watch ecosystem shifts early and reinvent around durable core capabilities."
+      },
+      "shots": [
+        {"id": "c10_s1", "template": "lessons_takeaway", "weight": 1.5, "label": "Data visualization", "year_tag": "Entrepreneur Playbook", "headline": "4 Lessons From Nokia's 150-Year Arc", "items": [{"title": "1. Past Leadership Is Never Permanent", "detail": "Success in one technology wave never guarantees victory in the next."}, {"title": "2. Watch Product-to-Ecosystem Shifts", "detail": "When competition moves to platforms and apps, better hardware alone is not enough."}, {"title": "3. Challenge Your Own Winning Model", "detail": "Listen early to changing customer expectations before disruption peaks."}, {"title": "4. Reinvent Around Core Strengths", "detail": "Exiting a declining flagship can fund a company's next century."}]},
+        {"id": "c10_s2", "template": "modern_reinvention_skyline", "weight": 1.0, "label": "Illustrative recreation", "year_tag": "1865 → Present", "headline": "Enduring Through Reinvention"},
+        {"id": "c10_s3", "template": "closeup_mill_worker", "weight": 0.9, "label": "Illustrative recreation", "character_ids": ["mill_worker"]}
+      ]
+    }
+  ]
+}
