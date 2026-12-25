@@ -73,7 +73,15 @@
       "kind": "factual",
       "rights_status": "original_planned",
       "character_ids": [],
-      "narration_mode": "offscreen"
+      "narration_mode": "offscreen",
+      "direction": {
+        "camera": "Slow push-in from phone silhouette into a hand-painted mill vignette",
+        "lighting": "Cool-to-warm directional cross-light",
+        "environment_motion": "Layered smoke-like atmospheric haze and an unfolding timeline",
+        "character_action": "No character; reveal the contrast between the phone and the mill",
+        "emotional_beat": "Curiosity and surprise"
+      },
+      "label": "Illustrative recreation"
     },
     {
       "id": "origin",
@@ -90,7 +98,14 @@
       "character_ids": [
         "mill_worker"
       ],
-      "narration_mode": "offscreen"
+      "narration_mode": "offscreen",
+      "direction": {
+        "camera": "Wide establishing shot, then slow push toward the worker",
+        "lighting": "Warm window light through dusty air, soft shadows",
+        "environment_motion": "Moving mill machinery, drifting dust and foreground/midground parallax",
+        "character_action": "Worker turns toward the machinery and adjusts a tool with a natural eased gesture",
+        "emotional_beat": "Curiosity about the origins of industry"
+      }
     },
     {
       "id": "boom",
@@ -107,7 +122,14 @@
         "mobile_engineer"
       ],
       "narration_mode": "offscreen",
-      "label": "Illustrative recreation"
+      "label": "Illustrative recreation",
+      "direction": {
+        "camera": "Medium shot then rack-style focus transition to handset prototype",
+        "lighting": "Warm task lamp, neutral blue shadow accents",
+        "environment_motion": "Faint screen pulses and drifting background workshop activity",
+        "character_action": "Engineer examines a generic device, shifts gaze and reaches for a prototype",
+        "emotional_beat": "Inventiveness and momentum"
+      }
     },
     {
       "id": "decision",
@@ -124,7 +146,14 @@
         "strategy_executive"
       ],
       "narration_mode": "offscreen",
-      "label": "Illustrative recreation"
+      "label": "Illustrative recreation",
+      "direction": {
+        "camera": "Controlled slow lateral truck across diagram to executive",
+        "lighting": "Muted cool palette with selective pools of desk light",
+        "environment_motion": "Layered diagram elements animate to show competing ecosystems",
+        "character_action": "Fictional executive looks between diagram regions and makes a measured pointing gesture",
+        "emotional_beat": "Strategic tension; illustrative, not evidence of actual emotions"
+      }
     },
     {
       "id": "sale",
@@ -138,7 +167,14 @@
       "kind": "factual",
       "rights_status": "original_planned",
       "character_ids": [],
-      "narration_mode": "offscreen"
+      "narration_mode": "offscreen",
+      "direction": {
+        "camera": "Slow camera settle on date and transaction text",
+        "lighting": "High-contrast dark-to-neutral evidence card illumination",
+        "environment_motion": "Subtle animated timeline line, source label fades in",
+        "character_action": "No character; direct the eye to the documented transaction date",
+        "emotional_beat": "Turning point and reflection"
+      }
     },
     {
       "id": "lesson",
@@ -150,7 +186,15 @@
       "kind": "commentary",
       "rights_status": "original_planned",
       "character_ids": [],
-      "narration_mode": "offscreen"
+      "narration_mode": "offscreen",
+      "direction": {
+        "camera": "Pull back across visual timeline and end on question",
+        "lighting": "Warm-neutral closing light with calm shadow",
+        "environment_motion": "Timeline illustrations reveal in sequence, subtle parallax",
+        "character_action": "No character; leave viewer with the question",
+        "emotional_beat": "Reflection and curiosity"
+      },
+      "label": "Illustrative recreation"
     }
   ],
   "character_policy": "episode_specific",
@@ -160,21 +204,22 @@
       "role": "Mill worker",
       "era": "1860s Finland",
       "portrayal": "fictional_composite",
-      "design_brief": "Original stylized adult worker, period work clothes, earth tones, practical gestures; not an identified historical person."
+      "design_brief": "Original layered, illustrated 2D adult worker, period work clothes, earth tones, practical gestures; not an identified historical person."
     },
     {
       "id": "mobile_engineer",
       "role": "Mobile phone engineer",
       "era": "Late 1990s–2000s",
       "portrayal": "fictional_composite",
-      "design_brief": "Original stylized engineer, neutral contemporary workwear, distinct face and silhouette; no identity attributed to a real employee."
+      "design_brief": "Original layered, illustrated 2D engineer, neutral contemporary workwear, distinct face and silhouette; no identity attributed to a real employee."
     },
     {
       "id": "strategy_executive",
       "role": "Business strategy executive",
       "era": "2011–2014",
       "portrayal": "fictional_composite",
-      "design_brief": "Original stylized executive in period-appropriate business attire, distinctive glasses and silhouette; not an identified Nokia executive."
+      "design_brief": "Original layered, illustrated 2D executive in period-appropriate business attire, distinctive glasses and silhouette; not an identified Nokia executive."
     }
-  ]
+  ],
+  "visual_style": "cinematic_2d"
 }

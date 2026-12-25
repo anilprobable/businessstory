@@ -38,11 +38,25 @@ class StudioTests(unittest.TestCase):
         p = copy.deepcopy(PACK)
         p["scenes"][2]["character_ids"] = []
         self.assertTrue(validate(p))
+    def test_visual_style(self):
+        p = copy.deepcopy(PACK)
+        p["visual_style"] = "3d"
+        self.assertTrue(validate(p))
+    def test_missing_camera(self):
+        p = copy.deepcopy(PACK)
+        p["scenes"][0]["direction"].pop("camera")
+        self.assertTrue(validate(p))
+    def test_blank_lighting(self):
+        p = copy.deepcopy(PACK)
+        p["scenes"][0]["direction"]["lighting"] = " "
+        self.assertTrue(validate(p))
     def test_export(self):
         with tempfile.TemporaryDirectory() as tmp:
             self.assertEqual(prepare(PACK, tmp), 75)
             result = json.loads((Path(tmp) / "timeline.json").read_text(encoding="utf-8"))
             self.assertEqual(result["status"], "PREPRODUCTION_ONLY")
+            self.assertEqual(result["visual_style"], "cinematic_2d")
+            self.assertIn("emotional_beat", result["scenes"][0]["direction"])
             self.assertEqual(len(result["characters"]), 3)
             self.assertEqual(result["scenes"][-1]["end_seconds"], 75)
 

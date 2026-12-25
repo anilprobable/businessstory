@@ -1,16 +1,16 @@
-# Antigravity task: V1.1 — dynamic story casting
+# Antigravity task: V1.1 — cinematic 2D storytelling
 
-> Read AGENTS.md, README.md, docs/NEXT_PHASE.md and the Nokia pilot. Implement V1.1 only. Build a Story Casting Agent that consumes the evidence-backed screenplay and generates an episode-specific character registry, design sheets, period-appropriate wardrobe, scene-to-cast assignments and continuity checks. There must be no permanent host. Use the Nokia pilot's fictional illustrative roles as the first cast (mill worker, mobile engineer and strategy executive). Create an original stylized 3D visual identity per cast member, then implement reusable Blender rig/animation infrastructure. Render a 10–15 second pilot scene with natural head, eye, hand and body motion and off-screen natural Hinglish narration. Clearly label illustrative recreations; never present them as archival footage or invent real people's speech. Keep voice configurable, avoid paid services and large downloads without approval. Verify MP4 with FFprobe and provide preview, test report and blocked status if assets or voice are unavailable. Do not start V1.2 or publish until approved.
+> Read AGENTS.md, README.md, docs/NEXT_PHASE.md and episodes/nokia_pilot.json. Implement V1.1 only. Build a story-driven casting and 2D cinematic animation engine. No fixed host or 3D character modeling requirement. Create original episode-specific layered 2D characters and illustrated environments, with period-appropriate wardrobe, expression sheets, consistent silhouettes, independent facial/body layers, scene assignments and continuity checks. For the Nokia pilot, animate the fictional mill worker in an original 1860s mill environment as a 10–15 second audition. Build a multi-plane scene with foreground, middle ground and background; use restrained camera push-in, parallax, atmospheric light, environmental movement, natural body gestures and expression changes. Use Remotion as primary compositor, reusable 2D animation components, and FFmpeg for assembly; optional Blender 2D tools only if useful. Narrate off-screen in natural Hinglish. Label illustrative recreations. No invented historical speech or emotions attributed to real people. Avoid static slideshow visuals and robotic loops. Ask before paid services or large downloads. Verify MP4 with FFprobe and provide a review-ready preview, source/asset rights record, tests and explicit blocked status if required assets or voice are missing. Do not start V1.2 or publish until approved.
 
 ## Acceptance gates
-- Cast changes based on business story, period and roles; no fixed host.
-- Each scene references existing character IDs and preserves clothing/appearance continuity unless an intentional time jump is documented.
-- Character registry includes original design brief and portrayal type; real people require evidence, clear labeling and operator approval.
-- 10–15 second animation audition, 1080p target, synchronized natural Hinglish narration.
-- No overlapping facial features or visibly robotic gesture loops; no forced lip-sync for off-screen narration.
-- Voice separately auditioned; no robotic fallback.
-- Repeatable Windows render command; record versions and assumptions.
-- Tests pass; visual and voice quality require operator approval.
-- No third-party imagery without documented usage rights.
+- Episode-specific original 2D character designs; no permanent host.
+- Shot has a clear story purpose and includes actual character/environment animation, not merely pan/zoom on a static image.
+- Layered foreground, middle ground, background; depth via parallax, dramatic lighting, deliberate composition and varied camera framing.
+- Natural head, eyes, face, hands and body movement with easing, anticipation, follow-through and character continuity; no forced lip-sync for off-screen narration.
+- Historical scenes are labeled illustrative recreations; real-person portrayals require evidence and approval. No invented historical dialogue.
+- 10–15 second audition, 1080p target, synchronized natural Hinglish narration; separate voice approval and no robotic fallback.
+- Repeatable Windows render command and validation with FFprobe; record dependencies, versions, assets and assumptions.
+- No paid calls, large model downloads, publishing or unlicensed third-party media by default.
+- Tests pass; operator approves visual and voice quality.
 
-V1.2 will build scene types (character reenactment, illustrated recreation, timeline, evidence, chart) in Remotion, using the approved cast and actual audio duration.
+V1.2 will expand the approved cinematic 2D scene engine into character reenactment, illustrated recreation, timeline, evidence and chart templates driven by actual audio duration.

@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 VISUALS = {"character", "illustration", "timeline", "evidence", "chart"}
+DIRECTION_FIELDS = ("camera", "lighting", "environment_motion", "character_action", "emotional_beat")
 RIGHTS = {"original_planned", "licensed", "public_domain", "permission_granted"}
 
 def validate(pack):
@@ -16,6 +17,8 @@ def validate(pack):
     claims = pack.get("claims", [])
     scenes = pack.get("scenes", [])
     characters = pack.get("characters", [])
+    if pack.get("visual_style") != "cinematic_2d":
+        errors.append("Visual style must be cinematic_2d")
     if pack.get("character_policy") != "episode_specific":
         errors.append("Character policy must be episode_specific")
     if not all(isinstance(x, list) and all(isinstance(i, dict) for i in x)
@@ -67,6 +70,9 @@ def validate(pack):
             duration += seconds
         if not scene.get("narration") or not scene.get("visual_description"):
             errors.append(f"Missing narration or visual direction: {scene.get('id')}")
+        direction = scene.get("direction")
+        if not isinstance(direction, dict) or not all(isinstance(direction.get(k), str) and direction[k].strip() for k in DIRECTION_FIELDS):
+            errors.append(f"Missing cinematic direction: {scene.get('id')}")
         refs(scene, "claim_ids", claim_ids, required=scene.get("kind") != "commentary")
         if scene.get("kind") not in {"factual", "commentary"}:
             errors.append(f"Invalid scene kind: {scene.get('id')}")
@@ -97,7 +103,7 @@ def prepare(pack, out):
     out.mkdir(parents=True, exist_ok=True)
     cursor, timeline = 0, []
     lines = [f"# {pack['title']}", "", "Status: PREPRODUCTION_ONLY — human editorial review required.", 
-             "Timing is planned; no assets, voice or video have been rendered.", "", "## Scene plan"]
+             "Visual style: cinematic 2D. Timing is planned; no assets, voice or video have been rendered.", "", "## Scene plan"]
     for s in pack["scenes"]:
         end = cursor + s["seconds"]
         timeline.append(dict(s, start_seconds=cursor, end_seconds=end))
@@ -105,6 +111,7 @@ def prepare(pack, out):
                       s["narration"], f"Visual: {s['visual_description']}",
                       f"Claims: {', '.join(s['claim_ids']) or 'Commentary only'}",
                       f"Cast: {', '.join(s['character_ids']) or 'None'}"])
+        lines.extend(f"{k.replace('_', ' ').title()}: {s['direction'][k]}" for k in DIRECTION_FIELDS)
         cursor = end
     lines.extend(["", "## Episode-specific cast"])
     for c in pack["characters"]:
@@ -117,7 +124,7 @@ def prepare(pack, out):
         lines.append(f"- {s['id']}: [{s['title']}]({s['url']}) — {s['publisher']}")
     (out / "review.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (out / "timeline.json").write_text(json.dumps({"status":"PREPRODUCTION_ONLY", "duration_seconds":cursor,
-        "title":pack["title"],"character_policy":pack["character_policy"],"characters":pack["characters"],"scenes":timeline,"claims":pack["claims"],"sources":pack["sources"]},
+        "title":pack["title"],"visual_style":pack["visual_style"],"character_policy":pack["character_policy"],"characters":pack["characters"],"scenes":timeline,"claims":pack["claims"],"sources":pack["sources"]},
         ensure_ascii=False, indent=2), encoding="utf-8")
     return cursor
 

@@ -1,4 +1,4 @@
-# BusinessStory AI Studio — V1.0
+# BusinessStory AI Studio — V1.0.2
 
 A separate, low-cost documentary production project, independent of MarketSense India.
 
@@ -29,11 +29,14 @@ Inspect `output/nokia/review.md` and `output/nokia/timeline.json`. The review st
 Open the repository folder in Antigravity. Read AGENTS.md and docs/NEXT_PHASE.md. Ask Antigravity to implement only V1.1 and run tests; require review before V1.2. Never paste API keys into an agent prompt or commit them.
 
 ## Character policy
-Each documentary defines its own cast from the story, locations, historical period and roles. There is no permanent host. Use off-screen narration and cast-driven cinematic scenes; preserve identity within an episode, not across unrelated episodes. Reuse rigs and animation libraries, not character identities. Fictional composite characters must be labeled as illustrative recreations; never invent historical dialogue or present synthetic footage as archival evidence.
+Each documentary defines its own cast from the story, locations, historical period and roles. There is no permanent host. Use off-screen narration and cast-driven cinematic 2D scenes; preserve identity within an episode, not across unrelated episodes. Reuse rigs and animation libraries, not character identities. Fictional composite characters must be labeled as illustrative recreations; never invent historical dialogue or present synthetic footage as archival evidence.
+
+## Approved visual direction — cinematic 2D storytelling
+Original illustrated characters, expressive acting, animated multi-plane environments, dramatic lighting, cinematic camera movement and emotional beats. Use layered 2D artwork, independent body/face parts, smooth eased motion and parallax. Every scene carries a camera, lighting, environment motion, character action and emotional beat plan. Remotion is the primary compositor; Blender's 2D tools are optional. No mandatory 3D character modeling or heavy generative video models. Avoid static slideshows, repetitive puppet gestures, or an animated host reading text.
 
 ## Production roadmap
 1. V1.0: evidence/storyboard contract and review.
-2. V1.1: story-driven character casting, original 3D character assets, reusable Blender rig and voice audition (no robotic fallback).
+2. V1.1: story-driven character casting, original layered 2D character assets, reusable 2D animation rig and voice audition (no robotic fallback).
 3. V1.2: Remotion cinematic templates, scene-based audio/timing, local FFmpeg assembly.
 4. V1.3: verified 60–90 second pilot MP4.
 5. V1.4: 10–15 minute documentary.
