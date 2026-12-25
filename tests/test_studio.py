@@ -1,0 +1,37 @@
+import copy
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from studio import prepare, validate
+
+PACK = json.loads((Path(__file__).resolve().parents[1] / "episodes/nokia_pilot.json").read_text(encoding="utf-8"))
+
+class StudioTests(unittest.TestCase):
+    def test_pilot(self):
+        self.assertEqual(validate(PACK), [])
+    def test_unknown_claim(self):
+        p = copy.deepcopy(PACK)
+        p["scenes"][0]["claim_ids"] = ["fake"]
+        self.assertTrue(validate(p))
+    def test_unresolved_rights(self):
+        p = copy.deepcopy(PACK)
+        p["scenes"][0]["rights_status"] = "unknown"
+        self.assertTrue(validate(p))
+    def test_recreation_label(self):
+        p = copy.deepcopy(PACK)
+        p["scenes"][1].pop("label")
+        self.assertTrue(validate(p))
+    def test_duration(self):
+        p = copy.deepcopy(PACK)
+        p["scenes"][0]["seconds"] = 999
+        self.assertTrue(validate(p))
+    def test_export(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(prepare(PACK, tmp), 75)
+            result = json.loads((Path(tmp) / "timeline.json").read_text(encoding="utf-8"))
+            self.assertEqual(result["status"], "PREPRODUCTION_ONLY")
+            self.assertEqual(result["scenes"][-1]["end_seconds"], 75)
+
+if __name__ == "__main__":
+    unittest.main()

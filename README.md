@@ -1,7 +1,39 @@
-# BusinessStory AI Studio
+# BusinessStory AI Studio — V1.0
 
-Independent evidence-driven business documentary pipeline. Target: 10–15 minute natural Hinglish episodes, original animated host, cinematic motion graphics, and human approval before publishing.
+A separate, low-cost documentary production project, independent of MarketSense India.
 
-Development milestone: V1.0 evidence and screenplay foundation. See the development branch for setup and implementation.
+## What works now
+- Evidence pack and source-linked 75-second Nokia pilot storyboard.
+- Offline Python CLI to validate evidence references, scene timing, visual rights status and generate a review package.
+- Antigravity instructions for the next development stages.
+- Automated unit tests.
 
-No MarketSense repositories are modified.
+This is a preproduction foundation, NOT a finished video renderer or autonomous fact checker. Sources are manually researched; human editorial approval is required. No AI calls, paid APIs, remote upload, or publishing occur in V1.0.
+
+## Windows quick start
+
+From PowerShell:
+
+```powershell
+git clone -b dev https://github.com/anilprobable/businessstory.git
+cd businessstory
+python -m unittest discover -s tests -v
+python studio.py doctor
+python studio.py prepare episodes/nokia_pilot.json --out output/nokia
+```
+
+If already cloned, run `git fetch origin` and `git switch dev` (or `git switch --track origin/dev` if needed).
+
+Inspect `output/nokia/review.md` and `output/nokia/timeline.json`. The review status is PREPRODUCTION_ONLY. Planned scene timings are estimates, not measured audio timings.
+
+Open the repository folder in Antigravity. Read AGENTS.md and docs/NEXT_PHASE.md. Ask Antigravity to implement only V1.1 and run tests; require review before V1.2. Never paste API keys into an agent prompt or commit them.
+
+## Production roadmap
+1. V1.0: evidence/storyboard contract and review.
+2. V1.1: original 3D character design, Blender rig and voice audition (no robotic fallback).
+3. V1.2: Remotion cinematic templates, scene-based audio/timing, local FFmpeg assembly.
+4. V1.3: verified 60–90 second pilot MP4.
+5. V1.4: 10–15 minute documentary.
+6. V2.0: scheduled production, human approval before upload.
+
+No heavy AI video models are required. Optional generative clips may be used only with explicit approval and budget. All third-party assets require permission or applicable licenses. 

@@ -1,0 +1,136 @@
+{
+  "title": "Nokia: Phone empire se network business tak",
+  "mode": "pilot",
+  "sources": [
+    {
+      "id": "s1",
+      "title": "Nokia Form 20-F 2015 — General facts on Nokia",
+      "publisher": "Nokia",
+      "url": "https://www.nokia.com/system/files/files/nokia_form_20-f_2015_uk.pdf#page=128"
+    },
+    {
+      "id": "s2",
+      "title": "Nokia Annual Report 2021 — Our history",
+      "publisher": "Nokia",
+      "url": "https://www.nokia.com/sites/default/files/2022-03/Nokia_Annual_Report_2021.pdf#page=24"
+    },
+    {
+      "id": "s3",
+      "title": "Nokia completes sale of substantially all of its Devices & Services business to Microsoft",
+      "publisher": "Nokia",
+      "url": "https://www.nokia.com/newsroom/nokia-completes-sale-of-substantially-all-of-its-devices--services-business-to-microsoft/"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "statement": "Nokia began as a wood pulp mill in 1865.",
+      "evidence_note": "Company history in annual filing describes the original mill.",
+      "source_ids": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "c2",
+      "statement": "Nokia became widely known globally for mobile phones.",
+      "evidence_note": "Company history describes global reach and mobile leadership.",
+      "source_ids": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "c3",
+      "statement": "Nokia partnered with Microsoft in 2011 in response to competing iOS and Android ecosystems.",
+      "evidence_note": "Annual filings describe Windows Phone and ecosystem strategy.",
+      "source_ids": [
+        "s1",
+        "s2"
+      ]
+    },
+    {
+      "id": "c4",
+      "statement": "In April 2014, Nokia completed the sale of substantially all its Devices & Services business to Microsoft.",
+      "evidence_note": "Nokia's transaction completion announcement and filing.",
+      "source_ids": [
+        "s1",
+        "s3"
+      ]
+    }
+  ],
+  "scenes": [
+    {
+      "id": "hook",
+      "seconds": 12,
+      "narration": "Nokia ka naam sunte hi phone yaad aata hai. Lekin kya aapko pata hai, is company ki kahani mobile phone se shuru hi nahi hui thi?",
+      "visual_type": "host",
+      "visual_description": "Original presenter reveals a generic keypad phone silhouette.",
+      "claim_ids": [
+        "c1",
+        "c2"
+      ],
+      "kind": "factual",
+      "rights_status": "original_planned"
+    },
+    {
+      "id": "origin",
+      "seconds": 12,
+      "narration": "1865 mein Nokia ki shuruaat ek wood pulp mill se hui thi. Sochiye, ek mill se mobile technology tak ka safar kitna bada change tha.",
+      "visual_type": "illustration",
+      "visual_description": "Original historical mill illustration; not archival footage.",
+      "claim_ids": [
+        "c1"
+      ],
+      "kind": "factual",
+      "rights_status": "original_planned",
+      "label": "Illustrative recreation"
+    },
+    {
+      "id": "boom",
+      "seconds": 12,
+      "narration": "Samay ke saath Nokia mobile phones ke liye duniya bhar mein jaana gaya. Lekin ek industry mein successful hona, agli technology mein success ki guarantee nahi hoti.",
+      "visual_type": "timeline",
+      "visual_description": "Original timeline moves from mill to generic mobile phone.",
+      "claim_ids": [
+        "c2"
+      ],
+      "kind": "factual",
+      "rights_status": "original_planned"
+    },
+    {
+      "id": "decision",
+      "seconds": 15,
+      "narration": "2011 mein Nokia ne Microsoft ke saath partnership ki. Windows Phone ke through iOS aur Android ko challenge karne ki koshish thi. Yahan competition sirf handset ka nahi, ecosystem ka bhi tha.",
+      "visual_type": "host",
+      "visual_description": "Host beside original ecosystem diagram, without logos.",
+      "claim_ids": [
+        "c3"
+      ],
+      "kind": "factual",
+      "rights_status": "original_planned"
+    },
+    {
+      "id": "sale",
+      "seconds": 12,
+      "narration": "April 2014 mein Nokia ne apna lagbhag poora Devices and Services business Microsoft ko bech diya. Par iska matlab Nokia company khatam ho gayi, aisa nahi tha.",
+      "visual_type": "evidence",
+      "visual_description": "Original typographic transaction date and source label, no copied page artwork.",
+      "claim_ids": [
+        "c4"
+      ],
+      "kind": "factual",
+      "rights_status": "original_planned"
+    },
+    {
+      "id": "lesson",
+      "seconds": 12,
+      "narration": "Is kahani se ek sawal nikalta hai: jab market badalta hai, ek successful business ko apni strategy kitni jaldi badalni chahiye? Agli baar hum is decision ko aur detail mein samjhenge.",
+      "visual_type": "host",
+      "visual_description": "Presenter closes with a question; original studio set.",
+      "claim_ids": [],
+      "kind": "commentary",
+      "rights_status": "original_planned"
+    }
+  ]
+}
