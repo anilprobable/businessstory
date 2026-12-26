@@ -131,7 +131,7 @@ class V13DocumentaryTests(unittest.TestCase):
                             only_chapters=["ch01_empire", "ch02_origins"],
                         )
             out_dir = tmp_root / "nokia_out"
-            self.assertEqual(res["status"], "READY_FOR_MANUAL_REVIEW")
+            self.assertEqual(res["status"], "AUDIO_STAGE_COMPLETE")
             for required_name in (
                 "screenplay.md",
                 "scene_timeline.json",

@@ -1,14 +1,15 @@
-"""BusinessStory V1.3 Reusable Full 10–15 Minute Documentary Production Pipeline.
+"""BusinessStory V1.3.1 Quota-Aware, 5-Stage Resumable Documentary Production Engine.
 
-Topic-agnostic, chapter-resumable documentary production engine:
-- Supports any company spec (decline chapter is optional when `has_decline: false`).
-- Uses Quality Gate 3 approved Gemini TTS voice (`Achird`, `gemini-2.5-flash-preview-tts`)
-  with 1 API call per chapter (10 calls total for a 10–15 min documentary) + persistent
-  content-hash voice & chapter-render caching + automatic checkpoint/resume.
-- Permanently disables robotic/silent fallbacks.
-- Runs Section 17 QC (FFprobe, blackdetect blank-frame scan, volumedetect, claim/cast/label audit).
-- Exports all Section 18–19 deliverables including SRT subtitles, 1280x720 YouTube thumbnail,
-  3 title alternatives, measured chapter timestamps, API cost report, and downloadable ZIP.
+Stages:
+  Stage 1 — Research and evidence verification
+  Stage 2 — Full screenplay and chapter planning
+  Stage 3 — Narration generation and persistent audio storage (budget & 429 aware)
+  Stage 4 — Cinematic 2D animation rendering (renders all chapters with verified audio)
+  Stage 5 — Final video assembly, Section 17 QC & downloadable deliverables ZIP
+
+Preserves completed chapter WAVs and MP4s in BOTH `cache/v1_3/<slug>/` and
+`<out_dir>/recovery_state/` so GitHub Actions cache + recovery artifacts never lose
+work when daily free-tier Gemini TTS quota (10 RPD) pauses production (`PAUSED_QUOTA`).
 """
 from __future__ import annotations
 
@@ -23,7 +24,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from engine.audio import VoiceBlockedError, probe_audio
+from engine.audio import VoiceBlockedError
 from engine.casting import build_cast_registry, validate_cast_continuity
 from engine.pipeline import (
     FPS,
@@ -36,6 +37,12 @@ from engine.pipeline import (
     collect_dependency_versions,
     find_browser_executable,
 )
+from engine.quota import (
+    ProductionConfig,
+    QuotaBudget,
+    classify_tts_error,
+)
+from engine.recovery import RecoveryStore, verify_chapter_mp4_integrity
 from engine.tts import (
     GEMINI_TTS_DEFAULT_MODEL,
     NORTH_INDIAN_STORYTELLER_PROMPT,
@@ -97,14 +104,13 @@ def _fmt_mmss(seconds: float) -> str:
 
 
 def _split_caption_sentences(text: str) -> list[str]:
-    """Split conversational Hinglish narration into natural readable subtitle chunks (<= 78 chars)."""
+    """Split conversational Hinglish narration into natural readable subtitle chunks (<= 84 chars)."""
     raw_sentences = [s.strip() for s in re.split(r"(?<=[।.?!])\s+", text.strip()) if s.strip()]
     chunks: list[str] = []
     for sent in raw_sentences:
         if len(sent) <= 84:
             chunks.append(sent)
             continue
-        # Split gracefully on commas/dashes first, then balanced midpoint
         parts = [p.strip() for p in re.split(r"(?<=[,—–-])\s+", sent) if p.strip()]
         buf = ""
         for p in parts:
@@ -121,7 +127,7 @@ def _split_caption_sentences(text: str) -> list[str]:
 
 
 def validate_v13_episode(pack: dict[str, Any]) -> list[str]:
-    """Validate a reusable V1.3 full documentary episode specification."""
+    """Validate a reusable V1.3/V1.3.1 full documentary episode specification."""
     errors: list[str] = []
     if not isinstance(pack, dict):
         return ["Episode pack must be a JSON object"]
@@ -165,7 +171,6 @@ def validate_v13_episode(pack: dict[str, Any]) -> list[str]:
         errors.append(f"Full 10–15 min documentary requires at least 6 chapters; found {len(chapters)}")
 
     total_target_sec = 0.0
-    total_shots = 0
     templates_used: set[str] = set()
     all_scenes_for_cast: list[dict[str, Any]] = []
 
@@ -200,7 +205,6 @@ def validate_v13_episode(pack: dict[str, Any]) -> list[str]:
             errors.append(f"Chapter {cid} requires at least 3 dynamic visual shots (avoid static slideshow)")
             continue
         for sh in shots:
-            total_shots += 1
             tmpl = sh.get("template")
             if tmpl not in ALLOWED_TEMPLATES:
                 errors.append(f"Shot {sh.get('id')} has unsupported template: {tmpl}")
@@ -227,7 +231,6 @@ def validate_v13_episode(pack: dict[str, Any]) -> list[str]:
     if len(templates_used) < 6:
         errors.append(f"Full documentary requires high visual variety (>=6 templates); found {len(templates_used)}")
 
-    # Cast continuity check
     cast_reg = build_cast_registry(
         {
             "title": pack.get("title", ""),
@@ -240,7 +243,6 @@ def validate_v13_episode(pack: dict[str, Any]) -> list[str]:
     )
     errors.extend(validate_cast_continuity({"scenes": all_scenes_for_cast}, cast_reg))
 
-    # YouTube metadata check
     yt = pack.get("youtube", {})
     if len(yt.get("alternative_titles", [])) < 3:
         errors.append("YouTube metadata must provide at least 3 alternative titles")
@@ -248,15 +250,8 @@ def validate_v13_episode(pack: dict[str, Any]) -> list[str]:
     return errors
 
 
-def _synthesize_chapter_audio(
-    chapter: dict[str, Any],
-    cache_dir: Path,
-    repo_root: Path,
-    voice: str,
-    model: str,
-    bypass_voice_cache: bool,
-) -> dict[str, Any]:
-    """Synthesize or load cached Gemini TTS Achird narration for a complete chapter (1 API call/chapter)."""
+def chapter_audio_filename(chapter: dict[str, Any], voice: str, model: str) -> tuple[str, str]:
+    """Return `(filename, style_prompt)` deterministic content-hash identifier for a chapter WAV."""
     style_prompt = (
         f"{NORTH_INDIAN_STORYTELLER_PROMPT}\n"
         f"Chapter context: {chapter['title']}\n"
@@ -271,30 +266,53 @@ def _synthesize_chapter_audio(
             "speech_text": chapter["speech_text"],
         }
     )
-    voice_dir = cache_dir / "voice"
-    voice_dir.mkdir(parents=True, exist_ok=True)
-    wav_path = voice_dir / f"{chapter['id']}_{voice.lower()}_{cache_key}.wav"
+    return f"{chapter['id']}_{voice.lower()}_{cache_key}.wav", style_prompt
 
-    if not bypass_voice_cache and wav_path.exists() and wav_path.stat().st_size > 0:
-        stats = probe_audio(wav_path)
-        return {
-            "provider": "gemini_tts",
-            "model": model,
-            "voice_id": voice,
-            "cache_hit": True,
-            "api_calls_made": 0,
-            "wav_path": str(wav_path),
-            "wav_sha256": sha256_file(wav_path),
-            **stats,
-        }
 
-    last_err: Exception | None = None
-    for attempt in range(4):
+def _synthesize_chapter_audio_quota_aware(
+    chapter: dict[str, Any],
+    store: RecoveryStore,
+    budget: QuotaBudget,
+    repo_root: Path,
+    voice: str,
+    model: str,
+    config: ProductionConfig,
+    log: Any,
+) -> dict[str, Any] | None:
+    """Stage 3 helper: reuse verified audio or synthesize within budget, stopping cleanly on daily 429."""
+    cid = chapter["id"]
+    filename, style_prompt = chapter_audio_filename(chapter, voice, model)
+
+    # Duplicate request prevention: always reuse verified existing audio unless explicitly forced
+    if config.resume_enabled and not config.force_regenerate_audio:
+        existing = store.lookup_verified_audio(filename)
+        if existing is not None:
+            wav_path, stats = existing
+            budget.record_cache_hit(cid)
+            store.record_chapter_audio(cid, wav_path, stats["duration_seconds"], stats["sha256"], cache_hit=True)
+            log(f"Stage 3 [{cid}] — verified audio CACHE HIT ({wav_path.name}, {stats['duration_seconds']}s)")
+            return {
+                "provider": "gemini_tts",
+                "model": model,
+                "voice_id": voice,
+                "cache_hit": True,
+                "wav_path": str(wav_path),
+                "wav_sha256": stats["sha256"],
+                "duration_seconds": stats["duration_seconds"],
+            }
+
+    if not budget.can_make_new_request():
+        log(f"Stage 3 [{cid}] — paused by per-run TTS budget ({budget.new_requests_made}/{budget.max_new_requests})")
+        return None
+
+    target_wav = store.cache_voice_dir / filename
+    max_temp_retries = 2
+    for attempt in range(max_temp_retries + 1):
         try:
             res = synthesize_gemini_tts(
                 script=chapter["speech_text"],
                 voice_id=voice,
-                out_wav=wav_path,
+                out_wav=target_wav,
                 repo_root=repo_root,
                 model=model,
                 style_prompt=style_prompt,
@@ -302,19 +320,43 @@ def _synthesize_chapter_audio(
                 export_mp3=False,
                 timeout_seconds=120,
             )
+            budget.record_new_request_success(cid)
+            store.record_chapter_audio(
+                cid, target_wav, res["duration_seconds"], res["wav_sha256"], cache_hit=False
+            )
+            log(
+                f"Stage 3 [{cid}] — synthesized fresh {voice} WAV "
+                f"({res['duration_seconds']}s, SHA-256 {res['wav_sha256'][:12]}…)"
+            )
             res["cache_hit"] = False
-            res["api_calls_made"] = 1
             return res
         except VoiceBlockedError as exc:
-            last_err = exc
-            err_s = str(exc)
-            if any(code in err_s for code in ("HTTP 429", "HTTP 503", "network request failed")) and attempt < 3:
-                wait_s = 12 * (attempt + 1)
+            err_text = str(exc)
+            kind = classify_tts_error(err_text)
+            if kind == "daily_quota_exhausted":
+                # Immediately halt all further TTS calls — NEVER retry exhausted daily quotas!
+                budget.record_daily_quota_exhausted(cid, err_text)
+                log(
+                    f"Stage 3 [{cid}] — PAUSED_QUOTA (daily quota exhausted). "
+                    f"Earliest retry: {budget.earliest_retry_utc} / {budget.earliest_retry_ist}"
+                )
+                return None
+            if kind in {"temporary_rate_limit", "transient_server_error"} and attempt < max_temp_retries:
+                wait_s = 15 * (attempt + 1)
+                log(f"Stage 3 [{cid}] — temporary {kind}; waiting {wait_s}s before retry {attempt + 1}/{max_temp_retries}")
                 time.sleep(wait_s)
                 continue
-            raise
-    assert last_err is not None
-    raise last_err
+            if kind == "temporary_rate_limit":
+                # Still 429 after retries: treat conservatively as daily quota exhaustion and pause cleanly
+                budget.record_daily_quota_exhausted(cid, err_text)
+                log(
+                    f"Stage 3 [{cid}] — PAUSED_QUOTA after rate-limit retries. "
+                    f"Earliest retry: {budget.earliest_retry_utc} / {budget.earliest_retry_ist}"
+                )
+                return None
+            # Missing key, HTTP 400/403, or fatal non-quota error must surface as BLOCKED
+            raise PipelineBlockedError(f"Fatal Gemini TTS error on chapter '{cid}': {err_text}") from exc
+    return None
 
 
 def _allocate_shot_frames(shots: list[dict[str, Any]], total_frames: int) -> list[int]:
@@ -333,15 +375,8 @@ def _assemble_full_documentary(
     final_narration_wav: Path,
     final_narration_mp3: Path,
 ) -> float:
-    """Assemble all chapter videos + normalized Achird audio + ducked procedural sound design via FFmpeg."""
+    """Stage 5 helper: assemble all chapter videos + normalized Achird audio + ducked soundscape."""
     n = len(chapter_records)
-    inputs: list[str] = []
-    for rec in chapter_records:
-        inputs.extend(["-i", rec["video_path"]])
-    for rec in chapter_records:
-        inputs.extend(["-i", rec["audio_path"]])
-
-    # 1. Concatenate chapter videos cleanly at strict 30fps limited-range yuv420p
     vf_parts: list[str] = []
     v_labels: list[str] = []
     for i in range(n):
@@ -351,53 +386,37 @@ def _assemble_full_documentary(
         v_labels.append(f"[v{i}]")
     vf_parts.append(f"{''.join(v_labels)}concat=n={n}:v=1:a=0,format=yuv420p[vout]")
 
-    # 2. Build synchronized clean narration track (each chapter starts at exact chapter offset + lead_in)
     total_duration = round(sum(r["chapter_duration_seconds"] for r in chapter_records), 3)
-    af_parts: list[str] = []
-    narr_labels: list[str] = []
     cursor = 0.0
+    narr_inputs: list[str] = []
+    standalone_af: list[str] = []
     for i, rec in enumerate(chapter_records):
         rec["timeline_start_seconds"] = round(cursor, 3)
         narr_start = cursor + rec["lead_in_sec"]
         rec["narration_start_seconds"] = round(narr_start, 3)
         delay_ms = int(round(narr_start * 1000))
-        a_idx = n + i
-        af_parts.append(
-            f"[{a_idx}:a]aresample=48000,aformat=channel_layouts=stereo,"
-            f"highpass=f=65,loudnorm=I=-16:TP=-1.5:LRA=9,"
-            f"adelay={delay_ms}|{delay_ms},"
-            f"apad=whole_dur={total_duration:.3f}[narr{i}]"
-        )
-        narr_labels.append(f"[narr{i}]")
-        cursor += rec["chapter_duration_seconds"]
-
-    # Export clean narration-only WAV & MP3 deliverable first
-    narr_filter = ";".join(af_parts) + f";{''.join(narr_labels)}amix=inputs={n}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[narr_all]"
-    narr_inputs: list[str] = []
-    for rec in chapter_records:
         narr_inputs.extend(["-i", rec["audio_path"]])
-    # Re-index audio inputs for standalone narration mix (0..n-1)
-    standalone_af = []
-    for i, rec in enumerate(chapter_records):
-        delay_ms = int(round(rec["narration_start_seconds"] * 1000))
         standalone_af.append(
             f"[{i}:a]aresample=48000,aformat=channel_layouts=stereo,"
             f"highpass=f=65,loudnorm=I=-16:TP=-1.5:LRA=9,"
             f"adelay={delay_ms}|{delay_ms},"
             f"apad=whole_dur={total_duration:.3f}[sn{i}]"
         )
-    standalone_fc = ";".join(standalone_af) + f";{''.join(f'[sn{i}]' for i in range(n))}amix=inputs={n}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[na]"
+        cursor += rec["chapter_duration_seconds"]
 
-    cmd_wav = [
-        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-        *narr_inputs,
-        "-filter_complex", standalone_fc,
-        "-map", "[na]",
-        "-c:a", "pcm_s16le", "-ar", "48000",
-        "-t", f"{total_duration:.3f}",
-        str(final_narration_wav),
-    ]
-    p_wav = subprocess.run(cmd_wav, capture_output=True, text=True, check=False)
+    standalone_fc = (
+        ";".join(standalone_af)
+        + f";{''.join(f'[sn{i}]' for i in range(n))}amix=inputs={n}:duration=first:dropout_transition=0:normalize=0,alimiter=limit=0.95[na]"
+    )
+    p_wav = subprocess.run(
+        [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            *narr_inputs, "-filter_complex", standalone_fc,
+            "-map", "[na]", "-c:a", "pcm_s16le", "-ar", "48000",
+            "-t", f"{total_duration:.3f}", str(final_narration_wav),
+        ],
+        capture_output=True, text=True, check=False,
+    )
     if p_wav.returncode != 0:
         raise PipelineBlockedError(f"FFmpeg final narration WAV failed: {p_wav.stderr.strip()}")
 
@@ -408,12 +427,9 @@ def _assemble_full_documentary(
             "-c:a", "libmp3lame", "-b:a", "192k", "-ar", "48000",
             str(final_narration_mp3),
         ],
-        capture_output=True,
-        text=True,
-        check=False,
+        capture_output=True, text=True, check=False,
     )
 
-    # 3. Assemble final video + ducked subtle documentary soundscape (warm low pad + soft era ambience)
     fade_out = max(1.0, total_duration - 2.5)
     video_inputs = []
     for rec in chapter_records:
@@ -437,32 +453,26 @@ def _assemble_full_documentary(
         f"alimiter=limit=0.95[aout]"
     )
 
-    cmd_final = [
-        "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
-        *video_inputs,
-        "-filter_complex", final_fc,
-        "-map", "[vout]",
-        "-map", "[aout]",
-        "-c:v", "libx264",
-        "-pix_fmt", "yuv420p",
-        "-color_range", "tv",
-        "-crf", "19",
-        "-preset", "fast",
-        "-c:a", "aac",
-        "-b:a", "192k",
-        "-ar", "48000",
-        "-movflags", "+faststart",
-        "-t", f"{total_duration:.3f}",
-        str(final_mp4),
-    ]
-    p_fin = subprocess.run(cmd_final, capture_output=True, text=True, check=False)
+    p_fin = subprocess.run(
+        [
+            "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+            *video_inputs, "-filter_complex", final_fc,
+            "-map", "[vout]", "-map", "[aout]",
+            "-c:v", "libx264", "-pix_fmt", "yuv420p", "-color_range", "tv",
+            "-crf", "19", "-preset", "fast",
+            "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+            "-movflags", "+faststart", "-t", f"{total_duration:.3f}",
+            str(final_mp4),
+        ],
+        capture_output=True, text=True, check=False,
+    )
     if p_fin.returncode != 0 or not final_mp4.exists():
         raise PipelineBlockedError(f"FFmpeg final documentary assembly failed: {p_fin.stderr.strip()}")
     return total_duration
 
 
 def verify_full_documentary_mp4(mp4_path: Path, enforce_full_duration: bool = True) -> dict[str, Any]:
-    """Run Section 17 QC: FFprobe resolution/codec/duration + volumedetect + blackdetect blank-frame scan."""
+    """Run Section 17 QC: FFprobe resolution/codec/duration + volumedetect + blackdetect."""
     if not mp4_path.exists() or mp4_path.stat().st_size == 0:
         raise PipelineBlockedError(f"Documentary MP4 missing or empty: {mp4_path}")
 
@@ -494,7 +504,6 @@ def verify_full_documentary_mp4(mp4_path: Path, enforce_full_duration: bool = Tr
     if enforce_full_duration and not (DOC_MIN_SECONDS <= duration <= DOC_MAX_SECONDS):
         failures.append(f"Duration {duration:.2f}s outside 10–15 min (600–900s) target window")
 
-    # Audio loudness check
     null_sink = "NUL" if sys.platform == "win32" else "/dev/null"
     v_proc = subprocess.run(
         ["ffmpeg", "-hide_banner", "-i", str(mp4_path), "-af", "volumedetect", "-f", "null", null_sink],
@@ -515,7 +524,6 @@ def verify_full_documentary_mp4(mp4_path: Path, enforce_full_duration: bool = Tr
     if mean_db is None or mean_db < -42.0:
         failures.append(f"Audio track too quiet or silent (mean_volume={mean_db} dB)")
 
-    # Blank-frame check via blackdetect (flag any mid-video black stretch > 2.0s away from fade-in/out)
     b_proc = subprocess.run(
         [
             "ffmpeg", "-hide_banner", "-i", str(mp4_path),
@@ -606,7 +614,6 @@ def _generate_synchronized_srt(chapter_records: list[dict[str, Any]], srt_path: 
                 end_ts = start_base + audio_dur
             if end_ts <= cursor:
                 end_ts = cursor + 0.5
-            # Wrap long single subtitle nicely onto 2 balanced lines
             display = chunk
             if len(chunk) > 46:
                 words = chunk.split()
@@ -629,17 +636,36 @@ def produce_full_documentary(
     force_rerender: bool = False,
     bypass_voice_cache: bool = False,
     only_chapters: list[str] | None = None,
+    config: ProductionConfig | None = None,
+    recovery_dir: Path | None = None,
 ) -> dict[str, Any]:
-    """Execute the full reusable V1.3 10–15 min documentary pipeline with chapter checkpoints & ZIP packaging."""
+    """Execute the V1.3.1 5-stage quota-aware, resumable documentary pipeline."""
+    # Build effective production config respecting explicit overrides and env defaults
+    if config is None:
+        config = ProductionConfig(
+            mode="AUDIO_ONLY" if not render_video else "RESUME",
+            max_new_tts_requests_per_run=5,
+            enable_paid_api=False,
+            enable_robotic_fallback=False,
+            resume_enabled=True,
+            force_regenerate_audio=bypass_voice_cache,
+            force_regenerate_video=force_rerender,
+        )
+    else:
+        if not render_video and config.mode in {"FULL", "RESUME"}:
+            config.mode = "AUDIO_ONLY"
+        if bypass_voice_cache:
+            config.force_regenerate_audio = True
+        if force_rerender:
+            config.force_regenerate_video = True
+
     errors = validate_v13_episode(pack)
     if errors:
-        raise PipelineBlockedError("V1.3 Episode Validation BLOCKED:\n" + "\n".join(errors))
+        raise PipelineBlockedError("V1.3.1 Episode Validation BLOCKED:\n" + "\n".join(errors))
 
     out_dir.mkdir(parents=True, exist_ok=True)
     slug = _slugify(pack["company"])
     cache_dir = repo_root / "cache" / "v1_3" / slug
-    chapters_cache_dir = cache_dir / "chapters"
-    chapters_cache_dir.mkdir(parents=True, exist_ok=True)
     remotion_dir = repo_root / "remotion"
 
     log_lines: list[str] = []
@@ -650,9 +676,36 @@ def produce_full_documentary(
         log_lines.append(line)
         print(line, flush=True)
 
-    log(f"Starting V1.3 full documentary production for '{pack['company']}' using {model}/{voice}")
+    log(
+        f"Starting V1.3.1 production for '{pack['company']}' | mode={config.mode} | "
+        f"voice={model}/{voice} | budget={config.max_new_tts_requests_per_run} new TTS/run"
+    )
 
-    # 1. Cast registry & continuity export
+    # Persistent Recovery Store (mirrors all verified WAV/MP4 into BOTH cache/v1_3 and <out>/recovery_state)
+    store = RecoveryStore(cache_dir=cache_dir, out_dir=out_dir, company=pack["company"], title=pack["title"])
+    imported_summary = {"voice_files": 0, "video_files": 0, "invalid_skipped": 0}
+    if recovery_dir is not None and recovery_dir.exists():
+        imported_summary = store.import_previous_artifacts(recovery_dir)
+        log(f"Imported previous recovery artifacts from {recovery_dir}: {imported_summary}")
+
+    # === STAGE 1: RESEARCH & EVIDENCE VERIFICATION ===
+    log("Stage 1 — Research & evidence verification")
+    ev_lines = [
+        f"# Source & Claim Verification Ledger — {pack['title']}",
+        "",
+        "## Claims",
+        *[
+            f"- **`{c['id']}`** [`{c.get('classification', 'verified_fact')}`]: {c['statement']} — *{c['evidence_note']}* (Sources: {', '.join(c['source_ids'])})"
+            for c in pack["claims"]
+        ],
+        "",
+        "## Sources",
+        *[f"- **`{s['id']}`**: [{s['title']}]({s['url']}) — {s['publisher']}" for s in pack["sources"]],
+    ]
+    (out_dir / "evidence_ledger.md").write_text("\n".join(ev_lines) + "\n", encoding="utf-8")
+
+    # === STAGE 2: FULL SCREENPLAY, CASTING & CHAPTER PLANNING ===
+    log("Stage 2 — Full screenplay, episode-specific casting & chapter planning")
     all_scenes = [
         {
             "id": sh["id"],
@@ -676,95 +729,125 @@ def produce_full_documentary(
             "scenes": all_scenes,
         }
     )
-    cast_path = out_dir / "cast_registry.json"
-    cast_path.write_text(json.dumps(cast_registry, ensure_ascii=False, indent=2), encoding="utf-8")
-
-    # 2. Chapter-by-chapter checkpointed synthesis & Remotion rendering
-    remotion_hash = _hash_remotion_sources(remotion_dir)
-    props_dir = out_dir / "chapter_props"
-    props_dir.mkdir(parents=True, exist_ok=True)
-    checkpoint_path = out_dir / "checkpoint.json"
+    (out_dir / "cast_registry.json").write_text(json.dumps(cast_registry, ensure_ascii=False, indent=2), encoding="utf-8")
 
     selected_chapters = [
         ch for ch in pack["chapters"] if not only_chapters or ch["id"] in set(only_chapters)
     ]
 
-    api_calls_total = 0
-    voice_cache_hits = 0
-    video_cache_hits = 0
+    # === STAGE 3: QUOTA-AWARE NARRATION GENERATION & PERSISTENT AUDIO STORAGE ===
+    budget = QuotaBudget(max_new_requests=config.max_new_tts_requests_per_run)
     tts_chars_sent = 0
-    chapter_records: list[dict[str, Any]] = []
+    audio_by_chapter: dict[str, dict[str, Any]] = {}
 
-    browser = find_browser_executable() if render_video else None
-    if render_video and not browser:
+    if config.mode == "RENDER_ONLY":
+        log("Stage 3 — RENDER_ONLY mode: loading verified existing chapter audio only (0 TTS API calls)")
+        for ch in selected_chapters:
+            filename, _ = chapter_audio_filename(ch, voice, model)
+            existing = store.lookup_verified_audio(filename)
+            if existing is not None:
+                wav_path, stats = existing
+                budget.record_cache_hit(ch["id"])
+                audio_by_chapter[ch["id"]] = {
+                    "provider": "gemini_tts",
+                    "model": model,
+                    "voice_id": voice,
+                    "cache_hit": True,
+                    "wav_path": str(wav_path),
+                    "wav_sha256": stats["sha256"],
+                    "duration_seconds": stats["duration_seconds"],
+                }
+    else:
+        log("Stage 3 — Narration generation & persistent audio storage (Achird)")
+        for idx, ch in enumerate(selected_chapters):
+            try:
+                info = _synthesize_chapter_audio_quota_aware(
+                    chapter=ch,
+                    store=store,
+                    budget=budget,
+                    repo_root=repo_root,
+                    voice=voice,
+                    model=model,
+                    config=config,
+                    log=log,
+                )
+            except PipelineBlockedError as exc:
+                log(f"BLOCKED on chapter {ch['id']}: {exc}")
+                (out_dir / "execution.log").write_text("\n".join(log_lines) + "\n", encoding="utf-8")
+                (out_dir / "checkpoint.json").write_text(
+                    json.dumps(
+                        {
+                            "schema_version": "v1.3.1",
+                            "status": "BLOCKED_RESUME_AVAILABLE",
+                            "failed_chapter": ch["id"],
+                            "reason": str(exc),
+                            "completed_chapters": list(audio_by_chapter.keys()),
+                        },
+                        ensure_ascii=False,
+                        indent=2,
+                    ),
+                    encoding="utf-8",
+                )
+                store.save(status="BLOCKED_RESUME_AVAILABLE", extra={"reason": str(exc)})
+                raise
+            if info is not None:
+                audio_by_chapter[ch["id"]] = info
+                if not info["cache_hit"]:
+                    tts_chars_sent += len(ch["speech_text"])
+                    if idx < len(selected_chapters) - 1:
+                        time.sleep(5.0)  # Polite free-tier RPM spacing
+            elif budget.paused_due_to_quota:
+                # Daily quota exhausted: stop immediately, do NOT call TTS for remaining chapters!
+                break
+
+    missing_audio_chapters = [ch["id"] for ch in selected_chapters if ch["id"] not in audio_by_chapter]
+    log(
+        f"Stage 3 complete — verified audio for {len(audio_by_chapter)}/{len(selected_chapters)} chapters "
+        f"(new API calls={budget.new_requests_made}, cache hits={budget.cache_hits}, missing={len(missing_audio_chapters)})"
+    )
+
+    # === STAGE 4: CINEMATIC 2D ANIMATION RENDERING (renders all chapters that have verified audio) ===
+    remotion_hash = _hash_remotion_sources(remotion_dir)
+    props_dir = out_dir / "chapter_props"
+    props_dir.mkdir(parents=True, exist_ok=True)
+    should_render = config.mode in {"FULL", "RESUME", "RENDER_ONLY"}
+    browser = find_browser_executable() if should_render else None
+    if should_render and not browser:
         raise PipelineBlockedError(
             "No Chrome/Chromium/Edge browser found for Remotion. Install Chromium or set REMOTION_BROWSER_EXECUTABLE."
         )
 
+    chapter_records: list[dict[str, Any]] = []
+    video_cache_hits = 0
+    video_rendered_new = 0
+
     for ch_idx, ch in enumerate(selected_chapters, start=1):
         cid = ch["id"]
-        log(f"Chapter {ch_idx:02d}/{len(selected_chapters):02d} [{cid}] — synthesizing/loading {voice} narration")
-        try:
-            voice_info = _synthesize_chapter_audio(
-                chapter=ch,
-                cache_dir=cache_dir,
-                repo_root=repo_root,
-                voice=voice,
-                model=model,
-                bypass_voice_cache=bypass_voice_cache,
-            )
-        except VoiceBlockedError as exc:
-            log(f"BLOCKED on chapter {cid} voice: {exc}")
-            (out_dir / "execution.log").write_text("\n".join(log_lines) + "\n", encoding="utf-8")
-            checkpoint_path.write_text(
-                json.dumps(
-                    {
-                        "schema_version": "v1.3",
-                        "status": "BLOCKED_RESUME_AVAILABLE",
-                        "failed_chapter": cid,
-                        "reason": str(exc),
-                        "completed_chapters": [r["id"] for r in chapter_records],
-                    },
-                    ensure_ascii=False,
-                    indent=2,
-                ),
-                encoding="utf-8",
-            )
-            raise PipelineBlockedError(
-                f"Voice synthesis blocked on chapter '{cid}' (completed {len(chapter_records)} prior chapters preserved in cache): {exc}"
-            ) from exc
-
-        if voice_info["cache_hit"]:
-            voice_cache_hits += 1
-        else:
-            api_calls_total += voice_info["api_calls_made"]
-            tts_chars_sent += len(ch["speech_text"])
-            if ch_idx < len(selected_chapters):
-                time.sleep(5.0)  # Polite free-tier RPM spacing
-
+        if cid not in audio_by_chapter:
+            continue
+        voice_info = audio_by_chapter[cid]
         lead_in = float(ch.get("lead_in_sec", 0.55))
         tail_pad = float(ch.get("tail_pad_sec", 0.85))
         ch_duration = round(lead_in + voice_info["duration_seconds"] + tail_pad, 2)
         ch_frames = int(round(ch_duration * FPS))
         shot_frame_counts = _allocate_shot_frames(ch["shots"], ch_frames)
 
-        remotion_shots = []
-        for sh, s_frames in zip(ch["shots"], shot_frame_counts):
-            remotion_shots.append(
-                {
-                    "id": sh["id"],
-                    "template": sh["template"],
-                    "durationInFrames": s_frames,
-                    "label": sh["label"],
-                    "paletteMode": sh.get("palette_mode", ch["palette_mode"]),
-                    "headline": sh.get("headline"),
-                    "subheadline": sh.get("subheadline"),
-                    "yearTag": sh.get("year_tag"),
-                    "sourceFooter": sh.get("source_footer"),
-                    "items": sh.get("items"),
-                    "milestones": sh.get("milestones"),
-                }
-            )
+        remotion_shots = [
+            {
+                "id": sh["id"],
+                "template": sh["template"],
+                "durationInFrames": s_frames,
+                "label": sh["label"],
+                "paletteMode": sh.get("palette_mode", ch["palette_mode"]),
+                "headline": sh.get("headline"),
+                "subheadline": sh.get("subheadline"),
+                "yearTag": sh.get("year_tag"),
+                "sourceFooter": sh.get("source_footer"),
+                "items": sh.get("items"),
+                "milestones": sh.get("milestones"),
+            }
+            for sh, s_frames in zip(ch["shots"], shot_frame_counts)
+        ]
 
         ch_props = {
             "chapterId": cid,
@@ -778,15 +861,26 @@ def produce_full_documentary(
         props_file.write_text(json.dumps(ch_props, ensure_ascii=False, indent=2), encoding="utf-8")
 
         video_key = _hash_payload({"props": ch_props, "remotion_src_hash": remotion_hash})
-        cached_ch_mp4 = chapters_cache_dir / f"{cid}_{video_key}.mp4"
-        vid_hit = not force_rerender and cached_ch_mp4.exists() and cached_ch_mp4.stat().st_size > 0
+        video_filename = f"{cid}_{video_key}.mp4"
+        cached_ch_mp4 = store.cache_chapters_dir / video_filename
+        vid_hit = False
+        vid_sha256: str | None = None
 
-        if render_video:
-            if vid_hit:
+        if should_render:
+            existing_vid = (
+                store.lookup_verified_video(video_filename)
+                if (config.resume_enabled and not config.force_regenerate_video)
+                else None
+            )
+            if existing_vid is not None:
+                cached_ch_mp4, v_stats = existing_vid
+                vid_hit = True
+                vid_sha256 = v_stats["sha256"]
                 video_cache_hits += 1
-                log(f"Chapter {ch_idx:02d} [{cid}] — video cache HIT ({cached_ch_mp4.name})")
+                store.record_chapter_video(cid, cached_ch_mp4, v_stats["duration_seconds"], vid_sha256, cache_hit=True)
+                log(f"Stage 4 [{cid}] — verified chapter video CACHE HIT ({cached_ch_mp4.name})")
             else:
-                log(f"Chapter {ch_idx:02d} [{cid}] — rendering {ch_frames} frames ({ch_duration}s) via Remotion")
+                log(f"Stage 4 [{cid}] — rendering {ch_frames} frames ({ch_duration}s) via Remotion")
                 assert browser is not None
                 _render_remotion_video(
                     remotion_dir=remotion_dir,
@@ -795,62 +889,43 @@ def produce_full_documentary(
                     video_out=cached_ch_mp4,
                     browser_executable=browser,
                 )
+                v_stats = verify_chapter_mp4_integrity(cached_ch_mp4)
+                if v_stats is None:
+                    raise PipelineBlockedError(f"Rendered chapter MP4 failed integrity check: {cached_ch_mp4}")
+                vid_sha256 = v_stats["sha256"]
+                video_rendered_new += 1
+                store.record_chapter_video(cid, cached_ch_mp4, v_stats["duration_seconds"], vid_sha256, cache_hit=False)
 
-        rec = {
-            "id": cid,
-            "chapter_number": ch_idx,
-            "title": ch["title"],
-            "narration_display": ch["narration_display"],
-            "speech_text": ch["speech_text"],
-            "emotional_direction": ch["emotional_direction"],
-            "palette_mode": ch["palette_mode"],
-            "story_framework": ch["story_framework"],
-            "claim_ids": ch.get("claim_ids", []),
-            "lead_in_sec": lead_in,
-            "tail_pad_sec": tail_pad,
-            "audio_path": voice_info["wav_path"],
-            "audio_sha256": voice_info["wav_sha256"],
-            "audio_duration_seconds": voice_info["duration_seconds"],
-            "audio_cache_hit": voice_info["cache_hit"],
-            "chapter_duration_seconds": ch_duration,
-            "duration_in_frames": ch_frames,
-            "video_path": str(cached_ch_mp4),
-            "video_cache_hit": vid_hit,
-            "shots": remotion_shots,
-        }
-        chapter_records.append(rec)
-
-        # Save persistent resume checkpoint after EVERY chapter!
-        checkpoint_path.write_text(
-            json.dumps(
-                {
-                    "schema_version": "v1.3",
-                    "updated_at": datetime.now(timezone.utc).isoformat(),
-                    "status": "IN_PROGRESS",
-                    "company": pack["company"],
-                    "voice_provider": "gemini_tts",
-                    "voice_model": model,
-                    "voice_id": voice,
-                    "completed_chapters": len(chapter_records),
-                    "total_chapters": len(selected_chapters),
-                    "chapters": [
-                        {
-                            "id": r["id"],
-                            "audio_duration_seconds": r["audio_duration_seconds"],
-                            "audio_sha256": r["audio_sha256"],
-                            "chapter_duration_seconds": r["chapter_duration_seconds"],
-                            "video_cache_hit": r["video_cache_hit"],
-                        }
-                        for r in chapter_records
-                    ],
-                },
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
+        chapter_records.append(
+            {
+                "id": cid,
+                "chapter_number": ch_idx,
+                "title": ch["title"],
+                "narration_display": ch["narration_display"],
+                "speech_text": ch["speech_text"],
+                "emotional_direction": ch["emotional_direction"],
+                "palette_mode": ch["palette_mode"],
+                "story_framework": ch["story_framework"],
+                "claim_ids": ch.get("claim_ids", []),
+                "lead_in_sec": lead_in,
+                "tail_pad_sec": tail_pad,
+                "audio_path": voice_info["wav_path"],
+                "audio_sha256": voice_info["wav_sha256"],
+                "audio_duration_seconds": voice_info["duration_seconds"],
+                "audio_cache_hit": voice_info["cache_hit"],
+                "chapter_duration_seconds": ch_duration,
+                "duration_in_frames": ch_frames,
+                "video_path": str(cached_ch_mp4),
+                "video_sha256": vid_sha256,
+                "video_cache_hit": vid_hit,
+                "shots": remotion_shots,
+            }
         )
 
-    # 3. Assemble final 10–15 min documentary MP4 + narration WAV/MP3 + thumbnail + QC
+    all_chapters_have_audio = len(chapter_records) == len(selected_chapters)
+    all_chapters_rendered = all_chapters_have_audio and should_render
+
+    # === STAGE 5: FINAL VIDEO ASSEMBLY, QC & COMPLETE DELIVERABLES ===
     final_mp4 = out_dir / f"{slug}_documentary_1080p.mp4"
     final_wav = out_dir / "narration_final.wav"
     final_mp3 = out_dir / "narration_final.mp3"
@@ -858,11 +933,11 @@ def produce_full_documentary(
     verification: dict[str, Any] | None = None
     verification_frames: list[str] = []
 
-    if render_video:
-        log("Assembling final 1080p documentary MP4 with ducked soundscape via FFmpeg")
+    if all_chapters_rendered:
+        log("Stage 5 — Assembling complete 10–15 min 1080p documentary MP4 with ducked soundscape")
         _assemble_full_documentary(chapter_records, final_mp4, final_wav, final_mp3)
 
-        log("Running Section 17 QC (FFprobe + volumedetect + blackdetect)")
+        log("Stage 5 — Running Section 17 QC (FFprobe + volumedetect + blackdetect)")
         verification = verify_full_documentary_mp4(
             final_mp4,
             enforce_full_duration=not bool(only_chapters),
@@ -872,7 +947,6 @@ def produce_full_documentary(
             encoding="utf-8",
         )
 
-        # Extract 1 representative frame per chapter for human visual review
         vframes_dir = out_dir / "verification_frames"
         vframes_dir.mkdir(parents=True, exist_ok=True)
         for rec in chapter_records:
@@ -888,7 +962,6 @@ def produce_full_documentary(
             if out_png.exists():
                 verification_frames.append(str(out_png))
 
-        # Render 1280x720 YouTube thumbnail
         assert browser is not None
         yt_thumb = pack.get("youtube", {}).get("thumbnail", {})
         _render_thumbnail_still(
@@ -902,26 +975,38 @@ def produce_full_documentary(
             browser_executable=browser,
         )
     else:
-        # Compute planned timeline offsets for metadata/SRT when running --no-render
         c = 0.0
         for rec in chapter_records:
             rec["timeline_start_seconds"] = round(c, 3)
             rec["narration_start_seconds"] = round(c + rec["lead_in_sec"], 3)
             c += rec["chapter_duration_seconds"]
 
-    # 4. Generate all Section 18–19 deliverables (SRT, screenplay, timeline, YouTube metadata, evidence ledger, API cost report)
-    srt_path = out_dir / "subtitles.srt"
-    srt_count = _generate_synchronized_srt(chapter_records, srt_path)
+    # Determine truthful production status
+    if not all_chapters_have_audio:
+        status = "PAUSED_QUOTA"
+    elif config.mode == "AUDIO_ONLY":
+        status = "AUDIO_STAGE_COMPLETE"
+    elif verification and verification["passed"]:
+        status = "READY_FOR_MANUAL_REVIEW"
+    else:
+        status = "BLOCKED_QC_FAILED"
 
-    timeline_path = out_dir / "scene_timeline.json"
-    timeline_path.write_text(
+    # Export screenplay, timeline, SRT, YouTube metadata, API cost & execution reports
+    srt_path = out_dir / "subtitles.srt"
+    srt_count = _generate_synchronized_srt(chapter_records, srt_path) if chapter_records else 0
+
+    (out_dir / "scene_timeline.json").write_text(
         json.dumps(
             {
-                "schema_version": "v1.3",
+                "schema_version": "v1.3.1",
+                "status": status,
                 "company": pack["company"],
                 "title": pack["title"],
                 "voice": {"provider": "gemini_tts", "model": model, "voice_id": voice},
-                "total_duration_seconds": round(sum(r["chapter_duration_seconds"] for r in chapter_records), 2),
+                "completed_chapters": len(chapter_records),
+                "total_chapters": len(selected_chapters),
+                "remaining_chapters": missing_audio_chapters,
+                "measured_completed_seconds": round(sum(r["chapter_duration_seconds"] for r in chapter_records), 2),
                 "chapters": chapter_records,
             },
             ensure_ascii=False,
@@ -930,23 +1015,26 @@ def produce_full_documentary(
         encoding="utf-8",
     )
 
-    # Complete screenplay answering all 6 chapter framework questions
     sp_lines = [
-        f"# {pack['title']} — V1.3 Full Hinglish Documentary Screenplay",
+        f"# {pack['title']} — V1.3.1 Full Hinglish Documentary Screenplay",
         "",
-        f"- **Company:** {pack['company']} | **Narrator:** `gemini_tts` / `{model}` / **`{voice}`**",
-        f"- **Measured Duration:** `{round(sum(r['chapter_duration_seconds'] for r in chapter_records), 1)}s` across `{len(chapter_records)}` chapters",
+        f"- **Status:** `{status}` | **Narrator:** `gemini_tts` / `{model}` / **`{voice}`**",
+        f"- **Chapters Completed:** `{len(chapter_records)} / {len(selected_chapters)}`",
         "",
     ]
     ts_lines: list[str] = []
-    for rec in chapter_records:
-        ts_mmss = _fmt_mmss(rec["timeline_start_seconds"])
-        ts_lines.append(f"{ts_mmss} {rec['title']}")
-        sf = rec["story_framework"]
+    rec_by_id = {r["id"]: r for r in chapter_records}
+    cursor_plan = 0.0
+    for idx_ch, ch in enumerate(selected_chapters, start=1):
+        rec = rec_by_id.get(ch["id"])
+        ts_val = rec["timeline_start_seconds"] if rec else cursor_plan
+        ts_mmss = _fmt_mmss(ts_val)
+        ts_lines.append(f"{ts_mmss} {ch['title']}")
+        sf = ch["story_framework"]
         sp_lines.extend(
             [
-                f"## Chapter {rec['chapter_number']}: {rec['title']} (`{ts_mmss}` · `{rec['chapter_duration_seconds']}s`)",
-                f"- **Emotional Direction:** {rec['emotional_direction']} | **Palette:** `{rec['palette_mode']}`",
+                f"## Chapter {idx_ch}: {ch['title']} (`{ts_mmss}`)",
+                f"- **Emotional Direction:** {ch['emotional_direction']} | **Palette:** `{ch['palette_mode']}`",
                 f"- **What Happened:** {sf['what_happened']}",
                 f"- **Why It Happened:** {sf['why_it_happened']}",
                 f"- **Decision Made:** {sf['decision_made']}",
@@ -955,17 +1043,14 @@ def produce_full_documentary(
                 f"- **Viewer Lesson:** {sf['viewer_lesson']}",
                 "",
                 "### Narration (Hinglish)",
-                rec["narration_display"],
-                "",
-                "### Visual Shots",
-                *[f"- `{s['id']}` ({s['template']}, `{round(s['durationInFrames']/FPS, 1)}s`, `{s['label']}`)" for s in rec["shots"]],
+                ch["narration_display"],
                 "",
             ]
         )
+        cursor_plan += rec["chapter_duration_seconds"] if rec else float(ch.get("target_seconds", 65))
     (out_dir / "screenplay.md").write_text("\n".join(sp_lines), encoding="utf-8")
     (out_dir / "chapter_timestamps.txt").write_text("\n".join(ts_lines) + "\n", encoding="utf-8")
 
-    # YouTube Titles & Description (strictly non-publishing)
     yt = pack.get("youtube", {})
     primary_title = yt.get("primary_title", pack["title"])
     alt_titles = yt.get("alternative_titles", [])
@@ -982,81 +1067,101 @@ def produce_full_documentary(
         "Chapters:\n"
         + "\n".join(ts_lines)
         + "\n\nAI & Visual Disclosure:\n"
-        "Original 2D animated scenes and fictional composite workers/executives are labeled as "
-        "'Illustrative recreation'. Documented company filings and historical records are labeled "
-        "'Verified historical source'. No invented quotes or fabricated dialogue are attributed to real people.\n\n"
+        "Original 2D animated scenes and fictional composite characters are labeled 'Illustrative recreation'. "
+        "Official filings and records are labeled 'Verified historical source'. No fabricated quotes or dialogue.\n\n"
         f"Verified Research Sources:\n{source_block}\n\n"
         + " ".join(hashtags)
         + "\n"
     )
     (out_dir / "youtube_description.txt").write_text(yt_desc, encoding="utf-8")
 
-    # Evidence Ledger
-    ev_lines = [
-        f"# Source & Claim Verification Ledger — {pack['title']}",
-        "",
-        "## Claims",
-        *[
-            f"- **`{c['id']}`** [`{c.get('classification', 'verified_fact')}`]: {c['statement']} — *{c['evidence_note']}* (Sources: {', '.join(c['source_ids'])})"
-            for c in pack["claims"]
-        ],
-        "",
-        "## Sources",
-        *[f"- **`{s['id']}`**: [{s['title']}]({s['url']}) — {s['publisher']}" for s in pack["sources"]],
-    ]
-    (out_dir / "evidence_ledger.md").write_text("\n".join(ev_lines) + "\n", encoding="utf-8")
-
-    # Assets Manifest & API Usage / Cost Report
     deps = collect_dependency_versions(repo_root)
     (out_dir / "assets_manifest.json").write_text(
         json.dumps(
             {
-                "schema_version": "v1.3",
+                "schema_version": "v1.3.1",
                 "company": pack["company"],
                 "publish_enabled": False,
                 "third_party_unlicensed_media": 0,
                 "voice": {"provider": "gemini_tts", "model": model, "voice_id": voice, "robotic_fallback": False},
+                "config": config.to_dict(),
                 "dependencies": deps,
-                "chapters_rendered": len(chapter_records),
+                "chapters_audio_verified": len(chapter_records),
+                "chapters_video_verified": sum(1 for r in chapter_records if r.get("video_sha256")),
             },
             ensure_ascii=False,
             indent=2,
         ),
         encoding="utf-8",
     )
+
     api_report = {
-        "schema_version": "v1.3",
+        "schema_version": "v1.3.1",
+        "status": status,
         "provider": "gemini_tts",
         "model": model,
         "voice_id": voice,
-        "gemini_tts_api_calls_made": api_calls_total,
-        "voice_cache_hits": voice_cache_hits,
+        "gemini_tts_api_calls_made": budget.new_requests_made,
+        "max_new_tts_requests_per_run": config.max_new_tts_requests_per_run,
+        "voice_cache_hits": budget.cache_hits,
         "chapter_video_cache_hits": video_cache_hits,
+        "chapter_video_rendered_new": video_rendered_new,
         "tts_characters_synthesized": tts_chars_sent,
         "paid_api_calls": 0,
         "estimated_usd_cost": 0.0,
-        "notes": "Zero paid APIs enabled; chapter-level caching minimizes Gemini free-tier requests (1 call per chapter).",
+        "quota_telemetry": budget.to_dict(),
     }
     (out_dir / "api_usage_and_cost_report.json").write_text(
         json.dumps(api_report, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
 
-    # Section 17 Quality Verification Report
-    status = (
-        "READY_FOR_MANUAL_REVIEW"
-        if (not render_video or (verification and verification["passed"]))
-        else "BLOCKED_QC_FAILED"
-    )
-    qc_lines = [
-        f"# V1.3 Quality Verification Report — {pack['title']}",
+    # Production Execution Report & Quality Verification Report
+    exec_lines = [
+        f"# V1.3.1 Production Execution Report — {pack['title']}",
         "",
-        f"- **Overall Status:** `{status}` (Manual creative + editorial review required; auto-publish disabled)",
-        f"- **Approved Voice Enforced:** `gemini_tts` / `{model}` / **`{voice}`** across all `{len(chapter_records)}` chapters",
+        f"- **Production Status:** `{status}`",
+        f"- **Mode:** `{config.mode}` | **Approved Voice:** `gemini_tts` / `{model}` / **`{voice}`**",
+        f"- **Completed Chapters (Audio):** `{len(chapter_records)} / {len(selected_chapters)}`",
+        f"- **Completed Chapters (Video):** `{sum(1 for r in chapter_records if r.get('video_sha256'))} / {len(selected_chapters)}`",
+        f"- **Remaining Chapters:** `{', '.join(missing_audio_chapters) or 'None (All chapters complete)'}`",
+        f"- **TTS Budget Usage:** `{budget.new_requests_made} / {config.max_new_tts_requests_per_run}` new requests (`{budget.cache_hits}` cache hits, `0` paid calls)",
+        f"- **Recovered Prior Artifacts:** `{imported_summary}`",
+    ]
+    if status == "PAUSED_QUOTA":
+        exec_lines.extend(
+            [
+                "",
+                "## Quota / Budget Pause Details (Work Safely Preserved)",
+                f"- **Pause Reason:** {budget.pause_reason}",
+                f"- **Last API Error:** `{budget.last_api_error or 'Per-run safety budget reached'}`",
+                f"- **Earliest Recommended Retry (UTC):** `{budget.earliest_retry_utc}`",
+                f"- **Earliest Recommended Retry (IST):** `{budget.earliest_retry_ist}`",
+                "- **Preserved Files:** All completed chapter WAVs, chapter MP4s, SHA-256 hashes, and `state.json` are saved in `recovery_state/` and `cache/v1_3/`.",
+            ]
+        )
+    exec_lines.extend(["", "## Chapter Verification Ledger"])
+    for ch in selected_chapters:
+        rec = rec_by_id.get(ch["id"])
+        if rec:
+            exec_lines.append(
+                f"- **`{ch['id']}`**: AUDIO VERIFIED (`{rec['audio_duration_seconds']}s`, `{rec['audio_sha256'][:12]}…`) | "
+                f"VIDEO `{'VERIFIED (' + rec['video_sha256'][:12] + '…)' if rec.get('video_sha256') else 'PENDING'}`"
+            )
+        else:
+            exec_lines.append(f"- **`{ch['id']}`**: `PENDING_NEXT_QUOTA_WINDOW`")
+
+    exec_report_path = out_dir / "production_execution_report.md"
+    exec_report_path.write_text("\n".join(exec_lines) + "\n", encoding="utf-8")
+
+    qc_lines = [
+        f"# V1.3.1 Quality Verification Report — {pack['title']}",
+        "",
+        f"- **Overall Status:** `{status}`",
+        f"- **Approved Voice Enforced:** `gemini_tts` / `{model}` / **`{voice}`** (Robotic fallback: `False`)",
         f"- **Synchronized Hinglish Subtitles:** `{srt_count}` cues exported to `subtitles.srt`",
         f"- **Claim Ledger:** `{len(pack['claims'])}` grounded claims linked to `{len(pack['sources'])}` HTTPS sources",
-        f"- **Dynamic Episode Cast:** `{len(cast_registry['cast'])}` episode-specific characters (permanent host: `False`)",
-        f"- **API Calls Made:** `{api_calls_total}` (Cache hits: `{voice_cache_hits}` voice, `{video_cache_hits}` chapter video)",
+        f"- **Dynamic Episode Cast:** `{len(cast_registry['cast'])}` characters (permanent host: `False`)",
     ]
     if verification:
         qc_lines.extend(
@@ -1068,61 +1173,68 @@ def produce_full_documentary(
                 f"- **Video:** `{verification['video']['width']}x{verification['video']['height']}` `{verification['video']['codec']}` / `{verification['video']['pix_fmt']}` @ `{verification['video']['r_frame_rate']}`",
                 f"- **Audio:** `{verification['audio']['codec']}` @ `{verification['audio']['sample_rate']} Hz`, mean `{verification['audio']['mean_volume_db']} dB`, peak `{verification['audio']['max_volume_db']} dB`",
                 f"- **Unintended Blank Segments:** `{verification['unintended_blank_segments'] or 'None detected'}`",
-                f"- **Chapter Verification Frames Extracted:** `{len(verification_frames)}`",
+                f"- **Chapter Verification Frames:** `{len(verification_frames)}`",
                 *(["- **Failures:** " + "; ".join(verification["failures"])] if verification["failures"] else []),
             ]
         )
-    qc_lines.extend(
-        [
-            "",
-            "## Human Review Checklist (Not Auto-Approved by FFprobe Alone)",
-            "- [ ] Watch MP4 & inspect `verification_frames/` for natural acting, lighting, and visual pacing",
-            "- [ ] Listen to `narration_final.mp3` / MP4 for consistent natural Hinglish `Achird` delivery and clear audio ducking",
-            "- [ ] Review `subtitles.srt`, `youtube_thumbnail.png`, `youtube_titles.md`, and `evidence_ledger.md` before manual upload",
-        ]
-    )
+    elif status == "PAUSED_QUOTA":
+        qc_lines.extend(
+            [
+                "",
+                "## Partial Progress Preserved (`PAUSED_QUOTA`)",
+                f"- Completed chapters preserved for automatic resume: `{len(chapter_records)} / {len(selected_chapters)}`",
+                f"- Earliest retry: `{budget.earliest_retry_utc}` (`{budget.earliest_retry_ist}`)",
+            ]
+        )
     (out_dir / "quality_verification_report.md").write_text("\n".join(qc_lines) + "\n", encoding="utf-8")
 
-    # Finalize checkpoint & execution log
-    log(f"Production finished with status={status}")
+    # Save persistent checkpoint + recovery store state + execution log
+    log(f"Production run finished with status={status}")
     (out_dir / "execution.log").write_text("\n".join(log_lines) + "\n", encoding="utf-8")
-    checkpoint_path.write_text(
-        json.dumps(
-            {
-                "schema_version": "v1.3",
-                "updated_at": datetime.now(timezone.utc).isoformat(),
-                "status": status,
-                "company": pack["company"],
-                "voice_provider": "gemini_tts",
-                "voice_model": model,
-                "voice_id": voice,
-                "completed_chapters": len(chapter_records),
-                "total_chapters": len(selected_chapters),
-                "output_mp4": str(final_mp4) if render_video else None,
-            },
-            ensure_ascii=False,
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
+    checkpoint_payload = {
+        "schema_version": "v1.3.1",
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "status": status,
+        "mode": config.mode,
+        "company": pack["company"],
+        "voice_provider": "gemini_tts",
+        "voice_model": model,
+        "voice_id": voice,
+        "completed_chapters": [r["id"] for r in chapter_records],
+        "remaining_chapters": missing_audio_chapters,
+        "total_chapters": len(selected_chapters),
+        "quota": budget.to_dict(),
+        "output_mp4": str(final_mp4) if all_chapters_rendered and final_mp4.exists() else None,
+    }
+    (out_dir / "checkpoint.json").write_text(json.dumps(checkpoint_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    store.save(status=status, extra={"remaining_chapters": missing_audio_chapters, "quota": budget.to_dict()})
 
-    # 5. Package all final deliverables into downloadable ZIP
+    # Package downloadable ZIP (only when complete or containing reports/deliverables without duplicating raw recovery_state)
     zip_path = out_dir / f"{slug}_deliverables_package.zip"
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for item in sorted(out_dir.rglob("*")):
-            if item.is_file() and item != zip_path and "chapter_props" not in item.parts:
+            if (
+                item.is_file()
+                and item != zip_path
+                and "chapter_props" not in item.parts
+                and "recovery_state" not in item.parts
+            ):
                 zf.write(item, arcname=item.relative_to(out_dir).as_posix())
 
-    if render_video and verification and not verification["passed"]:
+    if status == "BLOCKED_QC_FAILED" and verification:
         raise PipelineBlockedError(
             "Documentary MP4 failed Section 17 QC:\n" + "\n".join(verification["failures"])
         )
 
     return {
         "status": status,
-        "output_mp4": str(final_mp4) if render_video else None,
+        "output_mp4": str(final_mp4) if (all_chapters_rendered and final_mp4.exists()) else None,
         "zip_package": str(zip_path),
         "qc_report": str(out_dir / "quality_verification_report.md"),
+        "execution_report": str(exec_report_path),
+        "recovery_dir": str(store.recovery_dir),
+        "completed_chapters": [r["id"] for r in chapter_records],
+        "remaining_chapters": missing_audio_chapters,
         "verification": verification,
         "api_report": api_report,
     }

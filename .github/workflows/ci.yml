@@ -17,11 +17,18 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Python test dependencies
-        run: pip install requests
+      - name: Install FFmpeg and Python test dependencies
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg
+          pip install requests pyyaml
 
-      - name: Run Python unit tests
+      - name: Run Python unit tests (V1.0–V1.3.1)
         run: python -m unittest discover -s tests -v
+
+      - name: Validate GitHub Actions workflow YAML files
+        run: |
+          python -c "import yaml, pathlib; [yaml.safe_load(p.read_text(encoding='utf-8')) for p in pathlib.Path('.github/workflows').glob('*.yml')]; print('All workflow YAML files valid')"
 
       - name: Verify Gate 1 & Gate 2 packs offline
         run: |
@@ -36,5 +43,5 @@ jobs:
       - name: Install Remotion deps and typecheck
         working-directory: remotion
         run: |
-          npm ci || npm install --no-audit --no-fund
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
           npm run typecheck

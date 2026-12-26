@@ -12,6 +12,7 @@ from engine.documentary import (
     DEFAULT_APPROVED_VOICE,
     produce_full_documentary,
 )
+from engine.quota import ALLOWED_PRODUCTION_MODES, ProductionConfig
 from engine.pipeline import (
     PipelineBlockedError,
     collect_dependency_versions,
@@ -200,15 +201,18 @@ def main():
     sp.add_argument("pack", type=Path)
     sp.add_argument("--out", type=Path, required=True)
 
-    prod = sub.add_parser("produce", help="V1.3 Quality Gate 5: Produce complete 10–15 min cinematic documentary, QC & ZIP bundle")
-    prod.add_argument("pack", type=Path, help="Reusable V1.3 documentary episode spec JSON (any company)")
+    prod = sub.add_parser("produce", help="V1.3.1 Quota-Aware 5-Stage Full Documentary Production & Recovery")
+    prod.add_argument("pack", type=Path, help="Reusable documentary episode spec JSON (any company)")
     prod.add_argument("--out", type=Path, required=True)
+    prod.add_argument("--mode", default=None, choices=list(ALLOWED_PRODUCTION_MODES), help="Production mode: FULL, RESUME, AUDIO_ONLY, RENDER_ONLY")
+    prod.add_argument("--max-tts-requests", type=int, default=None, help="Max new Gemini TTS API requests in this run (default: 5)")
+    prod.add_argument("--recovery-dir", type=Path, default=None, help="Path to downloaded recovery artifacts from a previous run")
     prod.add_argument("--voice", default=DEFAULT_APPROVED_VOICE, help=f"Approved Gemini TTS voice (default: {DEFAULT_APPROVED_VOICE})")
     prod.add_argument("--model", default=DEFAULT_APPROVED_MODEL, help=f"Gemini TTS model (default: {DEFAULT_APPROVED_MODEL})")
-    prod.add_argument("--chapters", nargs="*", default=None, help="Optional subset of chapter IDs for partial/resumed runs")
-    prod.add_argument("--no-render", action="store_true", help="Run voice, timeline, SRT & metadata export without Remotion video render")
-    prod.add_argument("--force-rerender", action="store_true", help="Bypass cached chapter MP4 renders")
-    prod.add_argument("--bypass-voice-cache", action="store_true", help="Regenerate fresh Gemini TTS audio for every chapter")
+    prod.add_argument("--chapters", nargs="*", default=None, help="Optional subset of chapter IDs")
+    prod.add_argument("--no-render", action="store_true", help="Alias for --mode AUDIO_ONLY")
+    prod.add_argument("--force-rerender", action="store_true", help="Force regenerate chapter MP4 videos")
+    prod.add_argument("--bypass-voice-cache", action="store_true", help="Force regenerate chapter WAV audio")
 
     a = p.parse_args()
     repo_root = Path(__file__).resolve().parent
@@ -339,22 +343,30 @@ def main():
     if a.command == "produce":
         try:
             pack = json.loads(a.pack.read_text(encoding="utf-8"))
+            cfg = ProductionConfig.from_env(
+                mode=("AUDIO_ONLY" if a.no_render else a.mode),
+                max_new_tts_requests_per_run=a.max_tts_requests,
+                force_regenerate_audio=True if a.bypass_voice_cache else None,
+                force_regenerate_video=True if a.force_rerender else None,
+            )
             result = produce_full_documentary(
                 pack=pack,
                 out_dir=a.out,
                 repo_root=repo_root,
                 voice=a.voice,
                 model=a.model,
-                render_video=not a.no_render,
-                force_rerender=a.force_rerender,
-                bypass_voice_cache=a.bypass_voice_cache,
+                render_video=(cfg.mode != "AUDIO_ONLY"),
                 only_chapters=a.chapters,
+                config=cfg,
+                recovery_dir=a.recovery_dir,
             )
         except (PipelineBlockedError, ValueError, OSError, TypeError, KeyError) as exc:
             print(f"BLOCKED: {exc}")
             return 1
-        print(f"{result['status']}: {result['output_mp4'] or result['qc_report']}")
+        print(f"{result['status']}: {result['output_mp4'] or result['execution_report']}")
+        print(f"Execution Report: {result['execution_report']}")
         print(f"QC Report: {result['qc_report']}")
+        print(f"Recovery State: {result['recovery_dir']}")
         print(f"Deliverables ZIP: {result['zip_package']}")
         return 0
 
