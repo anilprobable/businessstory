@@ -21,6 +21,7 @@ on:
           - FULL
           - AUDIO_ONLY
           - RENDER_ONLY
+          - QC_ONLY
       previous_run_id:
         description: "Optional previous workflow run ID to recover artifacts from (blank = auto-latest)"
         required: false
@@ -29,6 +30,14 @@ on:
         description: "Maximum new Gemini TTS API requests in this run (free tier safe default: 5)"
         required: false
         default: "5"
+      preferred_duration_range:
+        description: "Preferred documentary duration min-max seconds (default: 600-900)"
+        required: false
+        default: "600-900"
+      acceptable_duration_range:
+        description: "Acceptable tolerance duration min-max seconds (default: 540-960)"
+        required: false
+        default: "540-960"
       force_regenerate_audio:
         description: "Force regenerate verified cached chapter audio"
         type: boolean
@@ -87,12 +96,13 @@ jobs:
           restore-keys: |
             v131-prod-
 
-      - name: Recover previous run recovery_state artifact (explicit run ID or auto-latest)
+      - name: Recover previous run artifacts (recovery_state and existing deliverables for QC_ONLY)
         env:
           GH_TOKEN: ${{ github.token }}
           PREV_RUN_ID: ${{ github.event.inputs.previous_run_id || '' }}
+          PROD_MODE: ${{ github.event.inputs.production_mode || 'RESUME' }}
         run: |
-          mkdir -p recovered_previous
+          mkdir -p recovered_previous output/nokia_v13_documentary
           TARGET_RUN="$PREV_RUN_ID"
           if [ -z "$TARGET_RUN" ]; then
             TARGET_RUN=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=v131-recovery-state&per_page=10" \
@@ -104,7 +114,29 @@ jobs:
           else
             echo "No prior v131-recovery-state artifact found; starting with cache/v1_3 only"
           fi
-          find recovered_previous -maxdepth 3 -ls || true
+
+          if [ "$PROD_MODE" = "QC_ONLY" ]; then
+            DELIV_RUN="$PREV_RUN_ID"
+            DELIV_NAME=""
+            if [ -n "$DELIV_RUN" ]; then
+              DELIV_NAME=$(gh api "repos/${{ github.repository }}/actions/runs/$DELIV_RUN/artifacts" \
+                --jq '.artifacts | map(select(.expired == false and (.name | test("deliverables")))) | .[0].name // empty' || true)
+            else
+              DELIV_META=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=30" \
+                --jq '.artifacts | map(select(.expired == false and (.name | test("deliverables")))) | .[0] | "\(.workflow_run.id)|\(.name)" // empty' || true)
+              if [ -n "$DELIV_META" ] && [ "$DELIV_META" != "null|null" ]; then
+                DELIV_RUN="${DELIV_META%%|*}"
+                DELIV_NAME="${DELIV_META#*|}"
+              fi
+            fi
+            if [ -n "$DELIV_RUN" ] && [ -n "$DELIV_NAME" ]; then
+              echo "QC_ONLY: Downloading existing deliverables artifact '$DELIV_NAME' from run $DELIV_RUN"
+              gh run download "$DELIV_RUN" --name "$DELIV_NAME" --dir output/nokia_v13_documentary
+            else
+              echo "QC_ONLY: Warning — no downloadable prior deliverables artifact found"
+            fi
+          fi
+          find recovered_previous output/nokia_v13_documentary -maxdepth 3 -ls || true
 
       - name: Check if scheduled resume can exit early (already completed)
         id: check-done
@@ -128,11 +160,15 @@ jobs:
         if: steps.check-done.outputs.skip != 'true'
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y ffmpeg chromium-browser || sudo apt-get install -y ffmpeg chromium
+          if [ "${{ github.event.inputs.production_mode }}" = "QC_ONLY" ]; then
+            sudo apt-get install -y ffmpeg
+          else
+            sudo apt-get install -y ffmpeg chromium-browser || sudo apt-get install -y ffmpeg chromium
+          fi
           pip install requests
 
       - name: Install Remotion compositor dependencies and typecheck
-        if: steps.check-done.outputs.skip != 'true'
+        if: steps.check-done.outputs.skip != 'true' && github.event.inputs.production_mode != 'QC_ONLY'
         working-directory: remotion
         run: |
           npm ci --no-audit --no-fund || npm install --no-audit --no-fund
@@ -142,17 +178,25 @@ jobs:
         if: steps.check-done.outputs.skip != 'true'
         run: python -m unittest discover -s tests -v
 
-      - name: Run V1.3.1 5-Stage Quota-Aware Documentary Production
+      - name: Run V1.3.2 Quota-Aware Documentary Production / QC_ONLY Validation
         if: steps.check-done.outputs.skip != 'true'
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ github.event.inputs.production_mode == 'QC_ONLY' && '' || secrets.GEMINI_API_KEY }}
         run: |
-          CHROME_BIN=$(command -v google-chrome || command -v chromium-browser || command -v chromium)
-          echo "Using browser: $CHROME_BIN"
-          export REMOTION_BROWSER_EXECUTABLE="$CHROME_BIN"
           MODE="${{ github.event.inputs.production_mode || 'RESUME' }}"
+          if [ "$MODE" != "QC_ONLY" ]; then
+            CHROME_BIN=$(command -v google-chrome || command -v chromium-browser || command -v chromium)
+            echo "Using browser: $CHROME_BIN"
+            export REMOTION_BROWSER_EXECUTABLE="$CHROME_BIN"
+          fi
           MAX_TTS="${{ github.event.inputs.max_new_tts_requests || '5' }}"
           PACK="${{ github.event.inputs.episode_pack || 'episodes/nokia_v13_documentary.json' }}"
+          PREF_RANGE="${{ github.event.inputs.preferred_duration_range || '600-900' }}"
+          ACC_RANGE="${{ github.event.inputs.acceptable_duration_range || '540-960' }}"
+          PREF_MIN="${PREF_RANGE%%-*}"
+          PREF_MAX="${PREF_RANGE#*-}"
+          ACC_MIN="${ACC_RANGE%%-*}"
+          ACC_MAX="${ACC_RANGE#*-}"
           EXTRA_FLAGS=""
           if [ "${{ github.event.inputs.force_regenerate_audio }}" = "true" ]; then
             EXTRA_FLAGS="$EXTRA_FLAGS --bypass-voice-cache"
@@ -164,6 +208,10 @@ jobs:
             --out output/nokia_v13_documentary \
             --mode "$MODE" \
             --max-tts-requests "$MAX_TTS" \
+            --preferred-min-duration "$PREF_MIN" \
+            --preferred-max-duration "$PREF_MAX" \
+            --acceptable-min-duration "$ACC_MIN" \
+            --acceptable-max-duration "$ACC_MAX" \
             --recovery-dir recovered_previous \
             --voice "$APPROVED_VOICE" \
             --model "$APPROVED_TTS_MODEL" \
