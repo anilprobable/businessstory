@@ -1,0 +1,27 @@
+# BusinessStory AI Studio V1.4 — Dashboard Configuration Template
+# Non-secret defaults. Secrets belong strictly in environment variables or .streamlit/secrets.toml.
+
+[studio]
+version = "1.4.0"
+engine_version = "1.3.1"
+default_mode = "DEMO"
+default_theme = "dark"
+default_language = "Hinglish"
+default_duration_bucket = "10-15 min"
+default_resolution = "1080p"
+default_animation_style = "Cinematic 2D Storytelling"
+default_voice = "Achird"
+default_tts_model = "gemini-2.5-flash-preview-tts"
+default_max_new_tts_requests = 5
+zero_paid_api_default = true
+
+[storage]
+sqlite_path = "dashboard/data/businessstory_dashboard.db"
+artifacts_root = "output"
+cache_root = "cache/v1_3"
+
+[batching_future]
+# Future V1.5+ architecture readiness (read-only planning metadata; V1.3.1 engine unchanged)
+optimized_block_minutes_min = 2.0
+optimized_block_minutes_max = 3.0
+enabled = false

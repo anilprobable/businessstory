@@ -1,6 +1,11 @@
 .env
 .env.*
 !.env.example
+.streamlit/secrets.toml
+dashboard/data/
+*.db
+*.sqlite
+*.sqlite3
 __pycache__/
 *.pyc
 .venv/

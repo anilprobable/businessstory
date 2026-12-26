@@ -25,3 +25,12 @@ python studio.py produce episodes/nokia_v13_documentary.json --out output/nokia_
 1. Open **Actions → V1.3 Full Documentary Production (10-15 Min)**.
 2. Click **Run workflow** → choose **Branch: `dev`** → click **Run workflow**.
 3. Download the complete `nokia-v13-full-documentary-<run>` artifact (1080p MP4, narration WAV/MP3, SRT, thumbnail, YouTube titles/description, QC report, and packaged ZIP).
+
+## V1.4 No-Code Creator Dashboard (Streamlit)
+Launch the non-technical creator workspace locally in safe **DEMO MODE** (0 AI quota used):
+```powershell
+.\start_dashboard.ps1
+# or directly:
+streamlit run dashboard/app.py
+```
+See [docs/V1_4_CREATOR_DASHBOARD.md](docs/V1_4_CREATOR_DASHBOARD.md) for architecture, screenshots, test results, security configuration, and Streamlit Community Cloud deployment instructions.

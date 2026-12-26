@@ -1,0 +1,7 @@
+# BusinessStory AI Studio V1.4 — No-Code Creator Dashboard Dependencies
+# Zero-paid-API, lightweight control plane for Streamlit local & Streamlit Community Cloud.
+streamlit>=1.41.0,<2.0.0
+requests>=2.31.0,<3.0.0
+PyYAML>=6.0.1,<7.0.0
+Pillow>=10.0.0,<13.0.0
+pandas>=2.2.0,<3.0.0
