@@ -72,10 +72,10 @@ jobs:
       APPROVED_VOICE: "Achird"
       APPROVED_TTS_MODEL: "gemini-2.5-flash-preview-tts"
     steps:
-      - name: Checkout repository (always use dev for scheduled runs)
+      - name: Checkout repository (use dev for scheduled runs and default-branch dispatches)
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event_name == 'schedule' && 'dev' || github.ref }}
+          ref: ${{ (github.event_name == 'schedule' || github.ref == 'refs/heads/main') && 'dev' || github.ref }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
