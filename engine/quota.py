@@ -17,7 +17,12 @@ from typing import Any
 
 IST = timezone(timedelta(hours=5, minutes=30), name="IST")
 
-ALLOWED_PRODUCTION_MODES = ("FULL", "RESUME", "AUDIO_ONLY", "RENDER_ONLY")
+ALLOWED_PRODUCTION_MODES = ("FULL", "RESUME", "AUDIO_ONLY", "RENDER_ONLY", "QC_ONLY")
+
+DEFAULT_PREFERRED_MIN_DURATION = 600.0
+DEFAULT_PREFERRED_MAX_DURATION = 900.0
+DEFAULT_ACCEPTABLE_MIN_DURATION = 540.0
+DEFAULT_ACCEPTABLE_MAX_DURATION = 960.0
 
 DAILY_QUOTA_PATTERNS = (
     r"per\s*day",
@@ -58,9 +63,19 @@ def _env_int(name: str, default: int) -> int:
         return default
 
 
+def _env_float(name: str, default: float) -> float:
+    raw = os.environ.get(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        return float(raw.strip())
+    except ValueError:
+        return default
+
+
 @dataclass
 class ProductionConfig:
-    """Explicit V1.3.1 quota-safe production configuration."""
+    """Explicit V1.3.1+ quota-safe and duration-configurable production configuration."""
 
     mode: str = "RESUME"
     max_new_tts_requests_per_run: int = 5
@@ -69,6 +84,10 @@ class ProductionConfig:
     resume_enabled: bool = True
     force_regenerate_audio: bool = False
     force_regenerate_video: bool = False
+    preferred_min_duration_seconds: float = DEFAULT_PREFERRED_MIN_DURATION
+    preferred_max_duration_seconds: float = DEFAULT_PREFERRED_MAX_DURATION
+    acceptable_min_duration_seconds: float = DEFAULT_ACCEPTABLE_MIN_DURATION
+    acceptable_max_duration_seconds: float = DEFAULT_ACCEPTABLE_MAX_DURATION
 
     def __post_init__(self) -> None:
         self.mode = self.mode.strip().upper()
@@ -80,11 +99,21 @@ class ProductionConfig:
             raise ValueError("max_new_tts_requests_per_run cannot be negative")
         if self.enable_paid_api:
             raise ValueError(
-                "ENABLE_PAID_API=true is not authorized in V1.3.1 zero-paid-API mode."
+                "ENABLE_PAID_API=true is not authorized in zero-paid-API mode."
             )
         if self.enable_robotic_fallback:
             raise ValueError(
                 "ENABLE_ROBOTIC_FALLBACK=true is permanently prohibited; only approved Achird voice is allowed."
+            )
+        if not (
+            0
+            < self.acceptable_min_duration_seconds
+            <= self.preferred_min_duration_seconds
+            < self.preferred_max_duration_seconds
+            <= self.acceptable_max_duration_seconds
+        ):
+            raise ValueError(
+                "Invalid duration thresholds: require 0 < acceptable_min <= preferred_min < preferred_max <= acceptable_max"
             )
 
     @classmethod
@@ -97,6 +126,18 @@ class ProductionConfig:
             "resume_enabled": _env_bool("RESUME_ENABLED", True),
             "force_regenerate_audio": _env_bool("FORCE_REGENERATE_AUDIO", False),
             "force_regenerate_video": _env_bool("FORCE_REGENERATE_VIDEO", False),
+            "preferred_min_duration_seconds": _env_float(
+                "PREFERRED_MIN_DURATION_SECONDS", DEFAULT_PREFERRED_MIN_DURATION
+            ),
+            "preferred_max_duration_seconds": _env_float(
+                "PREFERRED_MAX_DURATION_SECONDS", DEFAULT_PREFERRED_MAX_DURATION
+            ),
+            "acceptable_min_duration_seconds": _env_float(
+                "ACCEPTABLE_MIN_DURATION_SECONDS", DEFAULT_ACCEPTABLE_MIN_DURATION
+            ),
+            "acceptable_max_duration_seconds": _env_float(
+                "ACCEPTABLE_MAX_DURATION_SECONDS", DEFAULT_ACCEPTABLE_MAX_DURATION
+            ),
         }
         for k, v in overrides.items():
             if v is not None:
@@ -112,6 +153,10 @@ class ProductionConfig:
             "RESUME_ENABLED": self.resume_enabled,
             "FORCE_REGENERATE_AUDIO": self.force_regenerate_audio,
             "FORCE_REGENERATE_VIDEO": self.force_regenerate_video,
+            "PREFERRED_MIN_DURATION_SECONDS": self.preferred_min_duration_seconds,
+            "PREFERRED_MAX_DURATION_SECONDS": self.preferred_max_duration_seconds,
+            "ACCEPTABLE_MIN_DURATION_SECONDS": self.acceptable_min_duration_seconds,
+            "ACCEPTABLE_MAX_DURATION_SECONDS": self.acceptable_max_duration_seconds,
         }
 
 

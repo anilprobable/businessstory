@@ -201,12 +201,17 @@ def main():
     sp.add_argument("pack", type=Path)
     sp.add_argument("--out", type=Path, required=True)
 
-    prod = sub.add_parser("produce", help="V1.3.1 Quota-Aware 5-Stage Full Documentary Production & Recovery")
+    prod = sub.add_parser("produce", help="V1.3.2 Quota-Aware 5-Stage Full Documentary Production, Recovery & QC_ONLY")
     prod.add_argument("pack", type=Path, help="Reusable documentary episode spec JSON (any company)")
     prod.add_argument("--out", type=Path, required=True)
-    prod.add_argument("--mode", default=None, choices=list(ALLOWED_PRODUCTION_MODES), help="Production mode: FULL, RESUME, AUDIO_ONLY, RENDER_ONLY")
+    prod.add_argument("--mode", default=None, choices=list(ALLOWED_PRODUCTION_MODES), help="Production mode: FULL, RESUME, AUDIO_ONLY, RENDER_ONLY, QC_ONLY")
     prod.add_argument("--max-tts-requests", type=int, default=None, help="Max new Gemini TTS API requests in this run (default: 5)")
     prod.add_argument("--recovery-dir", type=Path, default=None, help="Path to downloaded recovery artifacts from a previous run")
+    prod.add_argument("--existing-mp4", type=Path, default=None, help="Existing final documentary MP4 path for QC_ONLY validation")
+    prod.add_argument("--preferred-min-duration", type=float, default=None, help="Preferred minimum duration in seconds (default: 600)")
+    prod.add_argument("--preferred-max-duration", type=float, default=None, help="Preferred maximum duration in seconds (default: 900)")
+    prod.add_argument("--acceptable-min-duration", type=float, default=None, help="Acceptable minimum duration tolerance in seconds (default: 540)")
+    prod.add_argument("--acceptable-max-duration", type=float, default=None, help="Acceptable maximum duration tolerance in seconds (default: 960)")
     prod.add_argument("--voice", default=DEFAULT_APPROVED_VOICE, help=f"Approved Gemini TTS voice (default: {DEFAULT_APPROVED_VOICE})")
     prod.add_argument("--model", default=DEFAULT_APPROVED_MODEL, help=f"Gemini TTS model (default: {DEFAULT_APPROVED_MODEL})")
     prod.add_argument("--chapters", nargs="*", default=None, help="Optional subset of chapter IDs")
@@ -348,6 +353,10 @@ def main():
                 max_new_tts_requests_per_run=a.max_tts_requests,
                 force_regenerate_audio=True if a.bypass_voice_cache else None,
                 force_regenerate_video=True if a.force_rerender else None,
+                preferred_min_duration_seconds=a.preferred_min_duration,
+                preferred_max_duration_seconds=a.preferred_max_duration,
+                acceptable_min_duration_seconds=a.acceptable_min_duration,
+                acceptable_max_duration_seconds=a.acceptable_max_duration,
             )
             result = produce_full_documentary(
                 pack=pack,
@@ -355,15 +364,18 @@ def main():
                 repo_root=repo_root,
                 voice=a.voice,
                 model=a.model,
-                render_video=(cfg.mode != "AUDIO_ONLY"),
+                render_video=(cfg.mode not in {"AUDIO_ONLY", "QC_ONLY"}),
                 only_chapters=a.chapters,
                 config=cfg,
                 recovery_dir=a.recovery_dir,
+                existing_mp4=a.existing_mp4,
             )
         except (PipelineBlockedError, ValueError, OSError, TypeError, KeyError) as exc:
             print(f"BLOCKED: {exc}")
             return 1
         print(f"{result['status']}: {result['output_mp4'] or result['execution_report']}")
+        for warn in result.get("warnings") or []:
+            print(f"WARNING: {warn}")
         print(f"Execution Report: {result['execution_report']}")
         print(f"QC Report: {result['qc_report']}")
         print(f"Recovery State: {result['recovery_dir']}")

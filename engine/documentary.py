@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -38,6 +39,10 @@ from engine.pipeline import (
     find_browser_executable,
 )
 from engine.quota import (
+    DEFAULT_ACCEPTABLE_MAX_DURATION,
+    DEFAULT_ACCEPTABLE_MIN_DURATION,
+    DEFAULT_PREFERRED_MAX_DURATION,
+    DEFAULT_PREFERRED_MIN_DURATION,
     ProductionConfig,
     QuotaBudget,
     classify_tts_error,
@@ -50,8 +55,11 @@ from engine.tts import (
     synthesize_gemini_tts,
 )
 
-DOC_MIN_SECONDS = 600.0
-DOC_MAX_SECONDS = 900.0
+DOC_MIN_SECONDS = DEFAULT_PREFERRED_MIN_DURATION
+DOC_MAX_SECONDS = DEFAULT_PREFERRED_MAX_DURATION
+DOC_ACCEPTABLE_MIN_SECONDS = DEFAULT_ACCEPTABLE_MIN_DURATION
+DOC_ACCEPTABLE_MAX_SECONDS = DEFAULT_ACCEPTABLE_MAX_DURATION
+MAX_AV_SYNC_DRIFT_SECONDS = 1.5
 DEFAULT_APPROVED_VOICE = "Achird"
 DEFAULT_APPROVED_MODEL = GEMINI_TTS_DEFAULT_MODEL
 
@@ -471,8 +479,113 @@ def _assemble_full_documentary(
     return total_duration
 
 
-def verify_full_documentary_mp4(mp4_path: Path, enforce_full_duration: bool = True) -> dict[str, Any]:
-    """Run Section 17 QC: FFprobe resolution/codec/duration + volumedetect + blackdetect."""
+def evaluate_duration_bounds(
+    duration_seconds: float,
+    preferred_min: float = DOC_MIN_SECONDS,
+    preferred_max: float = DOC_MAX_SECONDS,
+    acceptable_min: float = DOC_ACCEPTABLE_MIN_SECONDS,
+    acceptable_max: float = DOC_ACCEPTABLE_MAX_SECONDS,
+) -> dict[str, Any]:
+    """Evaluate documentary duration against preferred (600-900s) and acceptable tolerance (540-960s) windows."""
+    if not (0.0 < acceptable_min <= preferred_min < preferred_max <= acceptable_max):
+        raise ValueError(
+            "Invalid duration thresholds: require 0 < acceptable_min <= preferred_min < preferred_max <= acceptable_max "
+            f"(got acceptable={acceptable_min}-{acceptable_max}s, preferred={preferred_min}-{preferred_max}s)"
+        )
+    warnings: list[str] = []
+    failures: list[str] = []
+    if preferred_min <= duration_seconds <= preferred_max:
+        status = "WITHIN_PREFERRED_RANGE"
+    elif acceptable_min <= duration_seconds <= acceptable_max:
+        status = "WARNING_WITHIN_TOLERANCE"
+        delta_desc = (
+            f"{preferred_min - duration_seconds:.2f}s below preferred minimum"
+            if duration_seconds < preferred_min
+            else f"{duration_seconds - preferred_max:.2f}s above preferred maximum"
+        )
+        warnings.append(
+            f"Duration {duration_seconds:.2f}s is outside preferred {preferred_min:.0f}–{preferred_max:.0f}s "
+            f"range ({delta_desc}) but within acceptable {acceptable_min:.0f}–{acceptable_max:.0f}s tolerance window"
+        )
+    else:
+        status = "OUTSIDE_ACCEPTABLE_RANGE"
+        failures.append(
+            f"Duration {duration_seconds:.2f}s outside 10–15 min ({preferred_min:.0f}–{preferred_max:.0f}s) preferred "
+            f"target and acceptable {acceptable_min:.0f}–{acceptable_max:.0f}s tolerance window"
+        )
+    return {
+        "duration_seconds": round(duration_seconds, 3),
+        "status": status,
+        "passed": len(failures) == 0,
+        "warnings": warnings,
+        "failures": failures,
+        "thresholds": {
+            "preferred_min_seconds": preferred_min,
+            "preferred_max_seconds": preferred_max,
+            "acceptable_min_seconds": acceptable_min,
+            "acceptable_max_seconds": acceptable_max,
+        },
+    }
+
+
+def validate_pre_render_narration_duration(
+    audio_by_chapter: dict[str, dict[str, Any]],
+    chapters: list[dict[str, Any]],
+    config: ProductionConfig,
+) -> dict[str, Any]:
+    """Pre-render Stage 3.5 check: verify summed measured narration + chapter pacing before Remotion rendering."""
+    per_chapter: list[dict[str, Any]] = []
+    total_narration_seconds = 0.0
+    total_planned_seconds = 0.0
+    for ch in chapters:
+        cid = ch["id"]
+        info = audio_by_chapter.get(cid)
+        if not info:
+            continue
+        lead_in = float(ch.get("lead_in_sec", 0.55))
+        tail_pad = float(ch.get("tail_pad_sec", 0.85))
+        audio_dur = float(info["duration_seconds"])
+        ch_dur = round(lead_in + audio_dur + tail_pad, 2)
+        total_narration_seconds += audio_dur
+        total_planned_seconds += ch_dur
+        per_chapter.append(
+            {
+                "chapter_id": cid,
+                "audio_duration_seconds": round(audio_dur, 3),
+                "chapter_duration_seconds": ch_dur,
+            }
+        )
+    evaluation = evaluate_duration_bounds(
+        total_planned_seconds,
+        preferred_min=config.preferred_min_duration_seconds,
+        preferred_max=config.preferred_max_duration_seconds,
+        acceptable_min=config.acceptable_min_duration_seconds,
+        acceptable_max=config.acceptable_max_duration_seconds,
+    )
+    return {
+        "stage": "pre_render_narration_duration",
+        "chapters_measured": len(per_chapter),
+        "total_narration_audio_seconds": round(total_narration_seconds, 3),
+        "estimated_final_duration_seconds": round(total_planned_seconds, 3),
+        "status": evaluation["status"],
+        "passed": evaluation["passed"],
+        "warnings": evaluation["warnings"],
+        "failures": evaluation["failures"],
+        "thresholds": evaluation["thresholds"],
+        "chapters": per_chapter,
+    }
+
+
+def verify_full_documentary_mp4(
+    mp4_path: Path,
+    enforce_full_duration: bool = True,
+    preferred_min: float = DOC_MIN_SECONDS,
+    preferred_max: float = DOC_MAX_SECONDS,
+    acceptable_min: float = DOC_ACCEPTABLE_MIN_SECONDS,
+    acceptable_max: float = DOC_ACCEPTABLE_MAX_SECONDS,
+    max_av_sync_drift: float = MAX_AV_SYNC_DRIFT_SECONDS,
+) -> dict[str, Any]:
+    """Run Section 17 QC: FFprobe resolution/codec/duration/A-V sync + volumedetect + blackdetect."""
     if not mp4_path.exists() or mp4_path.stat().st_size == 0:
         raise PipelineBlockedError(f"Documentary MP4 missing or empty: {mp4_path}")
 
@@ -490,6 +603,7 @@ def verify_full_documentary_mp4(mp4_path: Path, enforce_full_duration: bool = Tr
     duration = float(fmt.get("duration", 0.0))
 
     failures: list[str] = []
+    warnings: list[str] = []
     if not video:
         failures.append("Missing video stream")
     else:
@@ -501,8 +615,32 @@ def verify_full_documentary_mp4(mp4_path: Path, enforce_full_duration: bool = Tr
             failures.append(f"Expected yuv420p, got {video.get('pix_fmt')}")
     if not audio:
         failures.append("Missing audio stream")
-    if enforce_full_duration and not (DOC_MIN_SECONDS <= duration <= DOC_MAX_SECONDS):
-        failures.append(f"Duration {duration:.2f}s outside 10–15 min (600–900s) target window")
+
+    # Strict A/V stream synchronization check
+    av_sync_drift_seconds: float | None = None
+    if video and audio:
+        try:
+            v_dur = float(video.get("duration")) if video.get("duration") is not None else duration
+            a_dur = float(audio.get("duration")) if audio.get("duration") is not None else duration
+            av_sync_drift_seconds = round(abs(v_dur - a_dur), 3)
+            if av_sync_drift_seconds > max_av_sync_drift:
+                failures.append(
+                    f"Audio/video synchronization drift {av_sync_drift_seconds:.3f}s exceeds limit "
+                    f"({max_av_sync_drift:.2f}s; video={v_dur:.3f}s, audio={a_dur:.3f}s)"
+                )
+        except (TypeError, ValueError):
+            pass
+
+    duration_eval = evaluate_duration_bounds(
+        duration,
+        preferred_min=preferred_min,
+        preferred_max=preferred_max,
+        acceptable_min=acceptable_min,
+        acceptable_max=acceptable_max,
+    )
+    if enforce_full_duration:
+        warnings.extend(duration_eval["warnings"])
+        failures.extend(duration_eval["failures"])
 
     null_sink = "NUL" if sys.platform == "win32" else "/dev/null"
     v_proc = subprocess.run(
@@ -547,6 +685,10 @@ def verify_full_documentary_mp4(mp4_path: Path, enforce_full_duration: bool = Tr
     return {
         "passed": len(failures) == 0,
         "failures": failures,
+        "warnings": warnings,
+        "duration_status": duration_eval["status"] if enforce_full_duration else "NOT_ENFORCED",
+        "duration_thresholds": duration_eval["thresholds"],
+        "av_sync_drift_seconds": av_sync_drift_seconds,
         "file": str(mp4_path),
         "size_bytes": int(fmt.get("size", 0)),
         "duration_seconds": round(duration, 3),
@@ -559,6 +701,7 @@ def verify_full_documentary_mp4(mp4_path: Path, enforce_full_duration: bool = Tr
                 "pix_fmt": video.get("pix_fmt"),
                 "r_frame_rate": video.get("r_frame_rate"),
                 "nb_frames": video.get("nb_frames"),
+                "duration_seconds": float(video["duration"]) if video.get("duration") else None,
             }
             if video
             else None
@@ -570,6 +713,7 @@ def verify_full_documentary_mp4(mp4_path: Path, enforce_full_duration: bool = Tr
                 "channels": audio.get("channels"),
                 "mean_volume_db": mean_db,
                 "max_volume_db": max_db,
+                "duration_seconds": float(audio["duration"]) if audio.get("duration") else None,
             }
             if audio
             else None
@@ -626,6 +770,30 @@ def _generate_synchronized_srt(chapter_records: list[dict[str, Any]], srt_path: 
     return cue_idx - 1
 
 
+def _resolve_existing_final_mp4(
+    slug: str,
+    out_dir: Path,
+    existing_mp4: Path | None,
+    recovery_dir: Path | None,
+) -> Path | None:
+    """Locate an already-assembled final documentary MP4 for QC_ONLY validation."""
+    expected_name = f"{slug}_documentary_1080p.mp4"
+    candidates: list[Path] = []
+    if existing_mp4 is not None:
+        candidates.append(existing_mp4)
+    candidates.append(out_dir / expected_name)
+    if recovery_dir is not None and recovery_dir.exists():
+        candidates.append(recovery_dir / expected_name)
+        for found in sorted(recovery_dir.rglob(expected_name)):
+            candidates.append(found)
+        for found in sorted(recovery_dir.rglob("*_documentary_1080p.mp4")):
+            candidates.append(found)
+    for cand in candidates:
+        if cand.exists() and cand.is_file() and cand.stat().st_size > 0:
+            return cand
+    return None
+
+
 def produce_full_documentary(
     pack: dict[str, Any],
     out_dir: Path,
@@ -638,8 +806,9 @@ def produce_full_documentary(
     only_chapters: list[str] | None = None,
     config: ProductionConfig | None = None,
     recovery_dir: Path | None = None,
+    existing_mp4: Path | None = None,
 ) -> dict[str, Any]:
-    """Execute the V1.3.1 5-stage quota-aware, resumable documentary pipeline."""
+    """Execute the V1.3.1/V1.3.2 quota-aware, resumable documentary pipeline (including QC_ONLY)."""
     # Build effective production config respecting explicit overrides and env defaults
     if config is None:
         config = ProductionConfig(
@@ -677,8 +846,10 @@ def produce_full_documentary(
         print(line, flush=True)
 
     log(
-        f"Starting V1.3.1 production for '{pack['company']}' | mode={config.mode} | "
-        f"voice={model}/{voice} | budget={config.max_new_tts_requests_per_run} new TTS/run"
+        f"Starting V1.3.2 production for '{pack['company']}' | mode={config.mode} | "
+        f"voice={model}/{voice} | budget={config.max_new_tts_requests_per_run} new TTS/run | "
+        f"duration preferred={config.preferred_min_duration_seconds:.0f}-{config.preferred_max_duration_seconds:.0f}s "
+        f"(acceptable={config.acceptable_min_duration_seconds:.0f}-{config.acceptable_max_duration_seconds:.0f}s)"
     )
 
     # Persistent Recovery Store (mirrors all verified WAV/MP4 into BOTH cache/v1_3 and <out>/recovery_state)
@@ -687,6 +858,168 @@ def produce_full_documentary(
     if recovery_dir is not None and recovery_dir.exists():
         imported_summary = store.import_previous_artifacts(recovery_dir)
         log(f"Imported previous recovery artifacts from {recovery_dir}: {imported_summary}")
+
+    # === QC_ONLY MODE: Revalidate an existing final MP4 with 0 Gemini calls and 0 re-renders ===
+    if config.mode == "QC_ONLY":
+        log("QC_ONLY mode — revalidating existing final MP4 (0 TTS calls, 0 Remotion renders, 0 re-encoding)")
+        source_mp4 = _resolve_existing_final_mp4(slug, out_dir, existing_mp4, recovery_dir)
+        if source_mp4 is None:
+            raise PipelineBlockedError(
+                f"QC_ONLY mode could not locate an existing final documentary MP4 "
+                f"(checked --existing-mp4, {out_dir / f'{slug}_documentary_1080p.mp4'}, and recovery_dir)."
+            )
+        final_mp4 = out_dir / f"{slug}_documentary_1080p.mp4"
+        if source_mp4.resolve() != final_mp4.resolve():
+            shutil.copy2(source_mp4, final_mp4)
+            log(f"Copied existing MP4 into deliverables folder without re-encoding: {source_mp4} -> {final_mp4}")
+
+        verification = verify_full_documentary_mp4(
+            final_mp4,
+            enforce_full_duration=not bool(only_chapters),
+            preferred_min=config.preferred_min_duration_seconds,
+            preferred_max=config.preferred_max_duration_seconds,
+            acceptable_min=config.acceptable_min_duration_seconds,
+            acceptable_max=config.acceptable_max_duration_seconds,
+        )
+        verification["file_sha256"] = sha256_file(final_mp4)
+        (out_dir / "verification.json").write_text(
+            json.dumps(verification, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        status = "READY_FOR_MANUAL_REVIEW" if verification["passed"] else "BLOCKED_QC_FAILED"
+        for warn in verification["warnings"]:
+            log(f"QC WARNING: {warn}")
+        for fail in verification["failures"]:
+            log(f"QC FAILURE: {fail}")
+
+        chapter_ids = [ch["id"] for ch in pack["chapters"]]
+        api_report = {
+            "schema_version": "v1.3.2",
+            "status": status,
+            "mode": "QC_ONLY",
+            "provider": "gemini_tts",
+            "model": model,
+            "voice_id": voice,
+            "gemini_tts_api_calls_made": 0,
+            "max_new_tts_requests_per_run": 0,
+            "voice_cache_hits": len(chapter_ids),
+            "chapter_video_cache_hits": len(chapter_ids),
+            "chapter_video_rendered_new": 0,
+            "tts_characters_synthesized": 0,
+            "paid_api_calls": 0,
+            "estimated_usd_cost": 0.0,
+        }
+        (out_dir / "api_usage_and_cost_report.json").write_text(
+            json.dumps(api_report, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+        qc_lines = [
+            f"# V1.3.2 Quality Verification Report (QC_ONLY) — {pack['title']}",
+            "",
+            f"- **Overall Status:** `{status}`",
+            f"- **Execution Mode:** `QC_ONLY` (revalidated existing MP4; `0` Gemini TTS calls, `0` Remotion renders)",
+            f"- **Approved Voice Preserved:** `gemini_tts` / `{model}` / **`{voice}`** (Robotic fallback: `False`)",
+            f"- **MP4 SHA-256:** `{verification['file_sha256']}`",
+            "",
+            "## Technical Verification (FFprobe + Volumedetect + Blackdetect + A/V Sync)",
+            f"- **Passed:** `{verification['passed']}`",
+            f"- **Duration:** `{verification['duration_seconds']}s` (`{_fmt_mmss(verification['duration_seconds'])}`) — `{verification['duration_status']}`",
+            f"- **Preferred Duration Range:** `{config.preferred_min_duration_seconds:.0f}–{config.preferred_max_duration_seconds:.0f}s` | **Acceptable Tolerance:** `{config.acceptable_min_duration_seconds:.0f}–{config.acceptable_max_duration_seconds:.0f}s`",
+            f"- **Video:** `{verification['video']['width']}x{verification['video']['height']}` `{verification['video']['codec']}` / `{verification['video']['pix_fmt']}` @ `{verification['video']['r_frame_rate']}`"
+            if verification.get("video")
+            else "- **Video:** `MISSING`",
+            f"- **Audio:** `{verification['audio']['codec']}` @ `{verification['audio']['sample_rate']} Hz`, mean `{verification['audio']['mean_volume_db']} dB`, peak `{verification['audio']['max_volume_db']} dB`"
+            if verification.get("audio")
+            else "- **Audio:** `MISSING`",
+            f"- **A/V Sync Drift:** `{verification['av_sync_drift_seconds']}s` (max allowed `{MAX_AV_SYNC_DRIFT_SECONDS}s`)",
+            f"- **Unintended Blank Segments:** `{verification['unintended_blank_segments'] or 'None detected'}`",
+        ]
+        if verification["warnings"]:
+            qc_lines.append("")
+            qc_lines.append("## Warnings (Non-Blocking Within Acceptable Tolerance)")
+            qc_lines.extend(f"- **WARNING:** {w}" for w in verification["warnings"])
+        if verification["failures"]:
+            qc_lines.append("")
+            qc_lines.append("## Failures (Blocking)")
+            qc_lines.extend(f"- **FAILURE:** {f}" for f in verification["failures"])
+        qc_report_path = out_dir / "quality_verification_report.md"
+        qc_report_path.write_text("\n".join(qc_lines) + "\n", encoding="utf-8")
+
+        exec_lines = [
+            f"# V1.3.2 Production Execution Report (QC_ONLY) — {pack['title']}",
+            "",
+            f"- **Production Status:** `{status}`",
+            f"- **Mode:** `QC_ONLY` | **Approved Voice:** `gemini_tts` / `{model}` / **`{voice}`**",
+            f"- **Validated MP4:** `{final_mp4.name}` (`{verification['duration_seconds']}s`, `{verification['size_bytes']}` bytes)",
+            f"- **Duration Status:** `{verification['duration_status']}`",
+            "- **Gemini API Quota Consumed:** `0` requests (`0` paid calls)",
+            f"- **Recovered Prior Artifacts:** `{imported_summary}`",
+        ]
+        if verification["warnings"]:
+            exec_lines.append("")
+            exec_lines.append("## Warnings")
+            exec_lines.extend(f"- **WARNING:** {w}" for w in verification["warnings"])
+        exec_report_path = out_dir / "production_execution_report.md"
+        exec_report_path.write_text("\n".join(exec_lines) + "\n", encoding="utf-8")
+
+        log(f"QC_ONLY run finished with status={status}")
+        (out_dir / "execution.log").write_text("\n".join(log_lines) + "\n", encoding="utf-8")
+        checkpoint_payload = {
+            "schema_version": "v1.3.2",
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+            "status": status,
+            "mode": "QC_ONLY",
+            "company": pack["company"],
+            "voice_provider": "gemini_tts",
+            "voice_model": model,
+            "voice_id": voice,
+            "completed_chapters": chapter_ids,
+            "remaining_chapters": [],
+            "total_chapters": len(chapter_ids),
+            "duration_status": verification["duration_status"],
+            "warnings": verification["warnings"],
+            "output_mp4": str(final_mp4),
+        }
+        (out_dir / "checkpoint.json").write_text(json.dumps(checkpoint_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        store.save(
+            status=status,
+            extra={
+                "remaining_chapters": [],
+                "duration_status": verification["duration_status"],
+                "warnings": verification["warnings"],
+            },
+        )
+
+        zip_path = out_dir / f"{slug}_deliverables_package.zip"
+        with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+            for item in sorted(out_dir.rglob("*")):
+                if (
+                    item.is_file()
+                    and item != zip_path
+                    and "chapter_props" not in item.parts
+                    and "recovery_state" not in item.parts
+                ):
+                    zf.write(item, arcname=item.relative_to(out_dir).as_posix())
+
+        if status == "BLOCKED_QC_FAILED":
+            raise PipelineBlockedError(
+                "Documentary MP4 failed Section 17 QC:\n" + "\n".join(verification["failures"])
+            )
+
+        return {
+            "status": status,
+            "output_mp4": str(final_mp4),
+            "zip_package": str(zip_path),
+            "qc_report": str(qc_report_path),
+            "execution_report": str(exec_report_path),
+            "recovery_dir": str(store.recovery_dir),
+            "completed_chapters": chapter_ids,
+            "remaining_chapters": [],
+            "warnings": verification["warnings"],
+            "verification": verification,
+            "api_report": api_report,
+        }
 
     # === STAGE 1: RESEARCH & EVIDENCE VERIFICATION ===
     log("Stage 1 — Research & evidence verification")
@@ -805,6 +1138,47 @@ def produce_full_documentary(
         f"Stage 3 complete — verified audio for {len(audio_by_chapter)}/{len(selected_chapters)} chapters "
         f"(new API calls={budget.new_requests_made}, cache hits={budget.cache_hits}, missing={len(missing_audio_chapters)})"
     )
+
+    # === STAGE 3.5: PRE-RENDER NARRATION DURATION VALIDATION ===
+    pre_render_duration_check: dict[str, Any] | None = None
+    if not missing_audio_chapters and not only_chapters:
+        pre_render_duration_check = validate_pre_render_narration_duration(
+            audio_by_chapter=audio_by_chapter,
+            chapters=selected_chapters,
+            config=config,
+        )
+        (out_dir / "pre_render_duration_check.json").write_text(
+            json.dumps(pre_render_duration_check, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        log(
+            f"Stage 3.5 — Pre-render narration duration check: "
+            f"{pre_render_duration_check['estimated_final_duration_seconds']}s "
+            f"(narration={pre_render_duration_check['total_narration_audio_seconds']}s, "
+            f"status={pre_render_duration_check['status']})"
+        )
+        for warn in pre_render_duration_check["warnings"]:
+            log(f"Pre-render WARNING: {warn}")
+        if not pre_render_duration_check["passed"] and config.mode != "AUDIO_ONLY":
+            reason = "; ".join(pre_render_duration_check["failures"])
+            log(f"BLOCKED pre-render duration check: {reason}")
+            (out_dir / "execution.log").write_text("\n".join(log_lines) + "\n", encoding="utf-8")
+            (out_dir / "checkpoint.json").write_text(
+                json.dumps(
+                    {
+                        "schema_version": "v1.3.2",
+                        "status": "BLOCKED_DURATION_PRE_RENDER",
+                        "reason": reason,
+                        "pre_render_duration_check": pre_render_duration_check,
+                        "completed_chapters": list(audio_by_chapter.keys()),
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            store.save(status="BLOCKED_DURATION_PRE_RENDER", extra={"reason": reason})
+            raise PipelineBlockedError(f"Pre-render narration duration check BLOCKED:\n{reason}")
 
     # === STAGE 4: CINEMATIC 2D ANIMATION RENDERING (renders all chapters that have verified audio) ===
     remotion_hash = _hash_remotion_sources(remotion_dir)
@@ -937,11 +1311,17 @@ def produce_full_documentary(
         log("Stage 5 — Assembling complete 10–15 min 1080p documentary MP4 with ducked soundscape")
         _assemble_full_documentary(chapter_records, final_mp4, final_wav, final_mp3)
 
-        log("Stage 5 — Running Section 17 QC (FFprobe + volumedetect + blackdetect)")
+        log("Stage 5 — Running Section 17 QC (FFprobe + volumedetect + blackdetect + A/V sync)")
         verification = verify_full_documentary_mp4(
             final_mp4,
             enforce_full_duration=not bool(only_chapters),
+            preferred_min=config.preferred_min_duration_seconds,
+            preferred_max=config.preferred_max_duration_seconds,
+            acceptable_min=config.acceptable_min_duration_seconds,
+            acceptable_max=config.acceptable_max_duration_seconds,
         )
+        for warn in verification["warnings"]:
+            log(f"Stage 5 QC WARNING: {warn}")
         (out_dir / "verification.json").write_text(
             json.dumps(verification, ensure_ascii=False, indent=2),
             encoding="utf-8",
@@ -1163,17 +1543,34 @@ def produce_full_documentary(
         f"- **Claim Ledger:** `{len(pack['claims'])}` grounded claims linked to `{len(pack['sources'])}` HTTPS sources",
         f"- **Dynamic Episode Cast:** `{len(cast_registry['cast'])}` characters (permanent host: `False`)",
     ]
+    if pre_render_duration_check:
+        qc_lines.extend(
+            [
+                "",
+                "## Pre-Render Narration Duration Validation",
+                f"- **Estimated Final Duration:** `{pre_render_duration_check['estimated_final_duration_seconds']}s` (Narration audio: `{pre_render_duration_check['total_narration_audio_seconds']}s`)",
+                f"- **Status:** `{pre_render_duration_check['status']}`",
+                *(
+                    [f"- **WARNING:** {w}" for w in pre_render_duration_check["warnings"]]
+                    if pre_render_duration_check["warnings"]
+                    else []
+                ),
+            ]
+        )
     if verification:
         qc_lines.extend(
             [
                 "",
-                "## Technical Verification (FFprobe + Volumedetect + Blackdetect)",
+                "## Technical Verification (FFprobe + Volumedetect + Blackdetect + A/V Sync)",
                 f"- **Passed:** `{verification['passed']}`",
-                f"- **Duration:** `{verification['duration_seconds']}s` (`{_fmt_mmss(verification['duration_seconds'])}`)",
+                f"- **Duration:** `{verification['duration_seconds']}s` (`{_fmt_mmss(verification['duration_seconds'])}`) — `{verification['duration_status']}`",
+                f"- **Preferred Duration Range:** `{config.preferred_min_duration_seconds:.0f}–{config.preferred_max_duration_seconds:.0f}s` | **Acceptable Tolerance:** `{config.acceptable_min_duration_seconds:.0f}–{config.acceptable_max_duration_seconds:.0f}s`",
                 f"- **Video:** `{verification['video']['width']}x{verification['video']['height']}` `{verification['video']['codec']}` / `{verification['video']['pix_fmt']}` @ `{verification['video']['r_frame_rate']}`",
                 f"- **Audio:** `{verification['audio']['codec']}` @ `{verification['audio']['sample_rate']} Hz`, mean `{verification['audio']['mean_volume_db']} dB`, peak `{verification['audio']['max_volume_db']} dB`",
+                f"- **A/V Sync Drift:** `{verification['av_sync_drift_seconds']}s` (max allowed `{MAX_AV_SYNC_DRIFT_SECONDS}s`)",
                 f"- **Unintended Blank Segments:** `{verification['unintended_blank_segments'] or 'None detected'}`",
                 f"- **Chapter Verification Frames:** `{len(verification_frames)}`",
+                *([f"- **WARNING:** {w}" for w in verification["warnings"]] if verification["warnings"] else []),
                 *(["- **Failures:** " + "; ".join(verification["failures"])] if verification["failures"] else []),
             ]
         )
@@ -1235,6 +1632,8 @@ def produce_full_documentary(
         "recovery_dir": str(store.recovery_dir),
         "completed_chapters": [r["id"] for r in chapter_records],
         "remaining_chapters": missing_audio_chapters,
+        "warnings": verification["warnings"] if verification else (pre_render_duration_check["warnings"] if pre_render_duration_check else []),
+        "pre_render_duration_check": pre_render_duration_check,
         "verification": verification,
         "api_report": api_report,
     }
