@@ -1,4 +1,4 @@
-"""Story Editor — Chapter-based Hinglish screenplay editor with zero AI calls."""
+"""Script Studio — Chapter-based Hinglish/Multilingual Screenplay Editor (0 AI calls)."""
 from __future__ import annotations
 
 import streamlit as st
@@ -16,18 +16,42 @@ from dashboard.services.validation_service import ValidationError
 
 def render(service: DashboardProjectService, session: UserSession) -> None:
     render_page_header(
-        title="Story Editor",
-        subtitle="Review, edit, and reorder Hinglish documentary chapters with evidence citations. Editing makes zero AI calls.",
+        title="Script Studio",
+        subtitle="Review the opening hook, edit chapter narration, check evidence citations, reorder scenes, and approve Gate 2.",
         is_demo_data=service.config.is_demo_mode,
     )
     render_demo_data_banner(
         service,
-        "All text edits and chapter reordering save locally to SQLite with 0 Gemini API calls.",
+        "All text edits and chapter reordering save locally to SQLite & isolated episode_pack.json with 0 AI calls.",
     )
 
     project = render_project_selector(service, key_prefix="story")
     if not project:
         return
+
+    pack_check = service.validate_project_episode_pack(project.project_id)
+
+    # Opening Hook & Fact-Check Status Card
+    with st.container(border=True):
+        h1, h2 = st.columns([2.6, 1.4])
+        with h1:
+            st.markdown("##### Opening Story Hook")
+            st.markdown(
+                f'<div class="bs-script-box">{project.story_hook or (project.chapters[0]["narration_display"][:220] if project.chapters else "No hook drafted yet.")}</div>',
+                unsafe_allow_html=True,
+            )
+        with h2:
+            st.markdown("##### Script & Schema Readiness")
+            st.markdown(
+                render_badge("COMPLETED", "Fact-Checked Claims") if project.sources else render_badge("PAUSED_QUOTA", "Attach Sources")
+            , unsafe_allow_html=True)
+            st.markdown(
+                render_badge("COMPLETED", "Episode Pack Schema Valid")
+                if pack_check["valid"]
+                else render_badge("PAUSED_QUOTA", f"{len(pack_check['errors'])} Schema Notice(s)"),
+                unsafe_allow_html=True,
+            )
+            st.caption(f"Narrative Mode: `{project.narrative_structure}` · Language: `{project.language}`")
 
     # Approval & Runtime Summary Bar
     s1, s2, s3, s4 = st.columns([1.4, 1.2, 1.2, 1.4])
@@ -38,13 +62,13 @@ def render(service: DashboardProjectService, session: UserSession) -> None:
         st.markdown(f"**Verified Sources:** {len(project.sources)}")
         st.caption(f"Evidence Claims: {len(project.claims)}")
     with s3:
-        badge = render_badge("COMPLETED", "Screenplay Approved") if project.screenplay_approved else render_badge("DRAFT", "Draft Pending Approval")
+        badge = render_badge("COMPLETED", "Script Approved (Gate 2)") if project.screenplay_approved else render_badge("DRAFT", "Draft Pending Approval")
         st.markdown(badge, unsafe_allow_html=True)
     with s4:
         if not project.screenplay_approved:
-            if st.button("✅ Approve Screenplay", type="primary", width="stretch", key="story_approve_btn"):
+            if st.button("✅ Approve Script (Gate 2)", type="primary", width="stretch", key="story_approve_btn"):
                 service.approve_screenplay(project.project_id, session)
-                st.success("Screenplay approved for Gate 2!")
+                st.success("Script approved for Gate 2!")
                 st.rerun()
         else:
             st.success("Gate 2 Approved")
@@ -55,7 +79,6 @@ def render(service: DashboardProjectService, session: UserSession) -> None:
 
     st.divider()
 
-    # Left: Chapter Outline & Reorder Controls | Right: Chapter Editor
     outline_col, editor_col = st.columns([1.15, 2.35])
 
     chapter_ids = [ch["id"] for ch in project.chapters]
@@ -102,27 +125,27 @@ def render(service: DashboardProjectService, session: UserSession) -> None:
 
     with editor_col:
         st.markdown(f"#### Editing: {current_ch['title']}")
-        st.caption("Supports natural Hinglish (Devanagari Hindi + English business terms). Saving makes 0 AI API calls.")
+        st.caption(f"Language: {project.language} · Saving updates local database & episode pack with 0 AI API calls.")
 
         with st.form(key=f"chapter_edit_form_{project.project_id}_{current_ch['id']}"):
             ch_title = st.text_input("Chapter Title", value=current_ch.get("title", ""))
             narration = st.text_area(
-                "Hinglish Narration Script (Devanagari + English Business Terms)",
+                "Documentary Narration Script",
                 value=current_ch.get("narration_display", ""),
                 height=190,
             )
             visual_desc = st.text_area(
                 "Visual Description & Shot Progression",
                 value=current_ch.get("visual_description", ""),
-                height=90,
+                height=85,
             )
 
             e1, e2 = st.columns(2)
             with e1:
                 est_sec = st.number_input(
                     "Estimated Duration (seconds)",
-                    min_value=20,
-                    max_value=240,
+                    min_value=15,
+                    max_value=300,
                     value=int(current_ch.get("target_seconds", 72)),
                     step=2,
                 )
@@ -148,7 +171,7 @@ def render(service: DashboardProjectService, session: UserSession) -> None:
                     format_func=lambda cid: f"{cid}: {claims_by_id[cid]['statement'][:56]}…",
                 )
 
-            st.markdown("##### Story Flow (Causal Business Framework)")
+            st.markdown("##### Causal Story Framework")
             fw = dict(current_ch.get("story_framework", {}))
             f1, f2 = st.columns(2)
             with f1:
@@ -188,7 +211,6 @@ def render(service: DashboardProjectService, session: UserSession) -> None:
                 except ValidationError as exc:
                     st.error(str(exc))
 
-        # Supporting Evidence & Source References Panel
         with st.container(border=True):
             st.markdown("##### Supporting Evidence & Verified Source References")
             linked_ids = current_ch.get("claim_ids", [])
@@ -199,9 +221,7 @@ def render(service: DashboardProjectService, session: UserSession) -> None:
                     cl = claims_by_id.get(cid)
                     if not cl:
                         continue
-                    kind_lbl = (
-                        "Verified Fact" if cl.get("classification") == "verified_fact" else "Analytical Interpretation"
-                    )
+                    kind_lbl = str(cl.get("classification", "verified_fact")).replace("_", " ").title()
                     st.markdown(f"- **[{cid} · {kind_lbl}]** {cl['statement']}")
                     st.caption(f"Evidence note: {cl.get('evidence_note', '')}")
                     for sid in cl.get("source_ids", []):

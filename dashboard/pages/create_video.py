@@ -1,42 +1,54 @@
-"""4-Step Create Video Wizard — Non-technical guided documentary configuration."""
+"""Universal Prompt-Based Create Video Interface (V1.4.1).
+
+Lets non-technical users enter ANY company, business idea, industry topic,
+comparison, startup story, or fictional entrepreneurial prompt and automatically
+generates a schema-validated, project-isolated documentary package (0 AI calls in DEMO).
+"""
 from __future__ import annotations
 
 import streamlit as st
 
 from dashboard.components.layout import render_demo_data_banner, render_page_header
+from dashboard.components.theme import render_badge
 from dashboard.config.settings import (
     APPROVED_TTS_MODEL,
     APPROVED_VOICE,
-    SUPPORTED_ANIMATION_STYLES,
     SUPPORTED_DURATIONS,
     SUPPORTED_LANGUAGES,
-    SUPPORTED_NARRATION_STYLES,
+    SUPPORTED_NARRATION_TONES,
     SUPPORTED_RESEARCH_DEPTHS,
     SUPPORTED_RESOLUTIONS,
+    SUPPORTED_VIDEO_FORMATS,
+    VIDEO_CATEGORIES,
 )
-from dashboard.mock_data.nokia_seed import EXAMPLE_BUSINESS_TOPICS
-from dashboard.models.schemas import CHAPTER_LIBRARY, UserSession
-from dashboard.services.project_service import DashboardProjectService, DuplicateSubmissionError
+from dashboard.models.schemas import UserSession
+from dashboard.services.animation_providers import list_animation_styles
+from dashboard.services.project_service import DashboardProjectService
 from dashboard.services.quota_service import estimate_production_requirements
-from dashboard.services.validation_service import ValidationError, validate_project_creation
+from dashboard.services.story_director import UNIVERSAL_PROMPT_EXAMPLES, detect_video_category
+from dashboard.services.validation_service import ValidationError
 
 
-def _init_wizard_state() -> None:
+def _init_create_state() -> None:
     defaults = {
-        "wiz_step": 1,
-        "wiz_company": "",
-        "wiz_industry": "",
-        "wiz_country": "India",
-        "wiz_title": "",
-        "wiz_background": "",
-        "wiz_instructions": "",
-        "wiz_duration": "10–15 minutes",
-        "wiz_language": "Hinglish",
-        "wiz_research_depth": SUPPORTED_RESEARCH_DEPTHS[0],
-        "wiz_narration_style": SUPPORTED_NARRATION_STYLES[0],
-        "wiz_animation_style": SUPPORTED_ANIMATION_STYLES[0],
-        "wiz_resolution": SUPPORTED_RESOLUTIONS[0],
-        "wiz_chapters": [c["slug"] for c in CHAPTER_LIBRARY if c["default_selected"]],
+        "cv_prompt": "",
+        "cv_company": "",
+        "cv_industry": "",
+        "cv_country": "India",
+        "cv_title": "",
+        "cv_category": "Auto-detect",
+        "cv_duration": "10–15 minutes",
+        "cv_custom_min": 8,
+        "cv_language": "Hinglish",
+        "cv_tone": "Natural male Indian business storyteller",
+        "cv_format": "YouTube landscape — 16:9",
+        "cv_resolution": "1080p production",
+        "cv_research_depth": SUPPORTED_RESEARCH_DEPTHS[0],
+        "cv_anim_style": "Classic documentary — existing engine",
+        "cv_tts_provider": "gemini_tts",
+        "cv_background": "",
+        "cv_instructions": "",
+        "cv_ref_urls": "",
     }
     for k, v in defaults.items():
         if k not in st.session_state:
@@ -44,328 +56,251 @@ def _init_wizard_state() -> None:
 
 
 def render(service: DashboardProjectService, session: UserSession) -> None:
-    _init_wizard_state()
+    _init_create_state()
 
     render_page_header(
-        title="Create New Documentary",
-        subtitle="Follow four guided steps to configure your documentary. Zero code or API setup required.",
+        title="Create New Video",
+        subtitle="Enter any company, business idea, industry topic, or custom prompt to generate a complete documentary blueprint.",
         is_demo_data=service.config.is_demo_mode,
     )
     render_demo_data_banner(
         service,
-        "Creating a project saves directly to your local workspace with 0 Gemini API calls.",
+        "Creates an isolated project workspace & production-compatible episode JSON with 0 Gemini TTS API calls.",
     )
 
-    step = int(st.session_state["wiz_step"])
-    step_labels = [
-        "1. Business Topic",
-        "2. Video Preferences",
-        "3. Story Structure",
-        "4. Review & Approval",
-    ]
-    cols = st.columns(4)
-    for i, lbl in enumerate(step_labels, start=1):
-        with cols[i - 1]:
-            if st.button(
-                lbl,
-                type="primary" if step == i else "secondary",
-                width="stretch",
-                key=f"wiz_nav_{i}",
-            ):
-                st.session_state["wiz_step"] = i
+    # Example Prompts Grid (all 9 required examples)
+    st.markdown("#### Quick Inspiration Examples (Click to Pre-Fill Any Topic)")
+    row1 = st.columns(5)
+    row2 = st.columns(4)
+    for idx, ex in enumerate(UNIVERSAL_PROMPT_EXAMPLES):
+        col = row1[idx] if idx < 5 else row2[idx - 5]
+        with col:
+            if st.button(ex["label"], key=f"cv_ex_{idx}", width="stretch"):
+                st.session_state["cv_prompt"] = ex["prompt"]
+                st.session_state["cv_company"] = ex["company"]
+                st.session_state["cv_industry"] = ex["industry"]
+                st.session_state["cv_country"] = ex["country"]
+                st.session_state["cv_category"] = "Auto-detect"
                 st.rerun()
 
     st.divider()
 
-    # STEP 1 — BUSINESS TOPIC
-    if step == 1:
-        st.subheader("Step 1 — Choose a Business Topic")
-        st.caption("Pick an example business below to auto-fill, or enter any real company of your choice.")
+    # Main Prompt & Category Section
+    st.markdown("#### 1. Topic or Custom Documentary Prompt")
+    st.session_state["cv_prompt"] = st.text_area(
+        "What documentary would you like to create? *",
+        value=st.session_state["cv_prompt"],
+        height=95,
+        placeholder=(
+            "Examples: 'How D-Mart makes money', 'How an ordinary person can start a cloud kitchen', "
+            "'Zomato versus Swiggy business models', 'How a small tea stall can grow into a national brand'..."
+        ),
+    )
 
-        ex_cols = st.columns(len(EXAMPLE_BUSINESS_TOPICS))
-        for i, ex in enumerate(EXAMPLE_BUSINESS_TOPICS):
-            with ex_cols[i]:
-                if st.button(ex["company"], key=f"wiz_ex_{ex['company']}", width="stretch"):
-                    st.session_state["wiz_company"] = ex["company"]
-                    st.session_state["wiz_industry"] = ex["industry"]
-                    st.session_state["wiz_country"] = ex["country"]
-                    st.session_state["wiz_title"] = ex["title"]
-                    st.session_state["wiz_background"] = ex["background_notes"]
-                    st.session_state["wiz_instructions"] = ex["research_instructions"]
-                    base = [c["slug"] for c in CHAPTER_LIBRARY if c["default_selected"]]
-                    if ex["has_decline"] and "downfall" not in base:
-                        base.insert(base.index("reinvention"), "downfall")
-                    st.session_state["wiz_chapters"] = base
-                    st.rerun()
+    detected_cat = detect_video_category(
+        st.session_state["cv_prompt"],
+        st.session_state["cv_company"],
+    )
 
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            st.session_state["wiz_company"] = st.text_input(
-                "Business or Company Name *",
-                value=st.session_state["wiz_company"],
-                placeholder="e.g., Amul, Nokia, Reliance, Infosys",
-            )
-        with c2:
-            st.session_state["wiz_industry"] = st.text_input(
-                "Industry *",
-                value=st.session_state["wiz_industry"],
-                placeholder="e.g., Dairy Cooperative, Telecommunications",
-            )
-        with c3:
-            st.session_state["wiz_country"] = st.text_input(
-                "Country *",
-                value=st.session_state["wiz_country"],
-                placeholder="e.g., India, Finland, United States",
-            )
-
-        st.session_state["wiz_title"] = st.text_input(
-            "Optional Documentary Title",
-            value=st.session_state["wiz_title"],
-            placeholder="Leave blank to auto-generate a documentary title",
+    c1, c2, c3, c4 = st.columns([1.4, 1.3, 1.0, 1.4])
+    with c1:
+        st.session_state["cv_company"] = st.text_input(
+            "Company / Business / Subject (Optional)",
+            value=st.session_state["cv_company"],
+            placeholder="Auto-inferred from prompt if blank",
         )
-        st.session_state["wiz_background"] = st.text_area(
-            "Optional Background Information",
-            value=st.session_state["wiz_background"],
-            height=90,
-            placeholder="Share founding milestones, notable pivots, or specific context you want highlighted...",
+    with c2:
+        st.session_state["cv_industry"] = st.text_input(
+            "Industry (Optional)",
+            value=st.session_state["cv_industry"],
+            placeholder="e.g., Retail, Dairy, Food Tech",
         )
-        st.session_state["wiz_instructions"] = st.text_area(
-            "Additional Research Instructions",
-            value=st.session_state["wiz_instructions"],
-            height=80,
-            placeholder="e.g., Focus on official annual reports, unit economics, and entrepreneur lessons.",
+    with c3:
+        st.session_state["cv_country"] = st.text_input(
+            "Country / Region",
+            value=st.session_state["cv_country"],
+            placeholder="India",
+        )
+    with c4:
+        cat_opts = ["Auto-detect", *VIDEO_CATEGORIES]
+        cat_idx = cat_opts.index(st.session_state["cv_category"]) if st.session_state["cv_category"] in cat_opts else 0
+        st.session_state["cv_category"] = st.selectbox(
+            "Video Category",
+            options=cat_opts,
+            index=cat_idx,
+            help=f"Auto-detected from your prompt: {detected_cat}",
         )
 
-        if st.button("Next: Video Preferences →", type="primary", key="wiz_next_1"):
-            st.session_state["wiz_step"] = 2
-            st.rerun()
+    effective_category = detected_cat if st.session_state["cv_category"] == "Auto-detect" else st.session_state["cv_category"]
+    st.caption(
+        f"Active Category: **{effective_category}** · Downfall chapters are never forced when not applicable."
+    )
 
-    # STEP 2 — VIDEO PREFERENCES
-    elif step == 2:
-        st.subheader("Step 2 — Video Preferences")
-        st.caption(
-            "Defaults match the approved V1.3.1 studio configuration. Only options supported by the production backend are enabled."
+    st.divider()
+
+    # Section 2 — Video, Voice & Animation Settings
+    st.markdown("#### 2. Duration, Language, Narration, Format & Animation Settings")
+    s1, s2, s3 = st.columns(3)
+    with s1:
+        st.session_state["cv_duration"] = st.selectbox(
+            "Duration",
+            options=list(SUPPORTED_DURATIONS),
+            index=list(SUPPORTED_DURATIONS).index(st.session_state["cv_duration"]),
+        )
+        if st.session_state["cv_duration"] == "Custom duration":
+            st.session_state["cv_custom_min"] = st.slider(
+                "Custom Duration (minutes)",
+                min_value=2,
+                max_value=20,
+                value=int(st.session_state["cv_custom_min"]),
+            )
+        st.session_state["cv_language"] = st.selectbox(
+            "Language",
+            options=list(SUPPORTED_LANGUAGES),
+            index=list(SUPPORTED_LANGUAGES).index(st.session_state["cv_language"]),
+        )
+        st.session_state["cv_research_depth"] = st.selectbox(
+            "Research Depth",
+            options=list(SUPPORTED_RESEARCH_DEPTHS),
+            index=list(SUPPORTED_RESEARCH_DEPTHS).index(st.session_state["cv_research_depth"]),
+        )
+    with s2:
+        st.session_state["cv_tone"] = st.selectbox(
+            "Narration Tone",
+            options=list(SUPPORTED_NARRATION_TONES),
+            index=list(SUPPORTED_NARRATION_TONES).index(st.session_state["cv_tone"]),
+        )
+        st.session_state["cv_format"] = st.selectbox(
+            "Video Format",
+            options=list(SUPPORTED_VIDEO_FORMATS),
+            index=list(SUPPORTED_VIDEO_FORMATS).index(st.session_state["cv_format"]),
+        )
+        st.session_state["cv_resolution"] = st.selectbox(
+            "Resolution",
+            options=list(SUPPORTED_RESOLUTIONS),
+            index=list(SUPPORTED_RESOLUTIONS).index(st.session_state["cv_resolution"]),
+        )
+    with s3:
+        anim_styles = list_animation_styles()
+        anim_names = [a.display_name for a in anim_styles]
+        anim_idx = anim_names.index(st.session_state["cv_anim_style"]) if st.session_state["cv_anim_style"] in anim_names else 0
+        st.session_state["cv_anim_style"] = st.selectbox(
+            "Animation Style",
+            options=anim_names,
+            index=anim_idx,
+        )
+        selected_anim = anim_styles[anim_names.index(st.session_state["cv_anim_style"])]
+        if not selected_anim.available_now:
+            st.warning("Coming Soon (V1.5): Planned style selected as metadata only; live rendering uses V1.3.1.")
+        else:
+            st.caption(f"Engine: {selected_anim.engine_backend}")
+
+        providers = service.tts_registry.list_descriptors(service.config)
+        prov_ids = [p.provider_id for p in providers]
+        prov_labels = {p.provider_id: p.display_name for p in providers}
+        st.session_state["cv_tts_provider"] = st.selectbox(
+            "TTS Narration Provider",
+            options=prov_ids,
+            index=prov_ids.index(st.session_state["cv_tts_provider"]),
+            format_func=lambda pid: prov_labels[pid],
         )
 
-        p1, p2 = st.columns(2)
-        with p1:
-            st.session_state["wiz_duration"] = st.selectbox(
-                "Target Documentary Duration",
-                options=list(SUPPORTED_DURATIONS),
-                index=list(SUPPORTED_DURATIONS).index(st.session_state["wiz_duration"]),
-                help="10–15 minutes is the default full documentary target (600–900 seconds).",
-            )
-            st.session_state["wiz_language"] = st.selectbox(
-                "Narration Language",
-                options=list(SUPPORTED_LANGUAGES),
-                index=list(SUPPORTED_LANGUAGES).index(st.session_state["wiz_language"]),
-                help="Conversational Hinglish (Devanagari Hindi + English business terms) is the default.",
-            )
-            st.session_state["wiz_research_depth"] = st.selectbox(
-                "Research Depth",
-                options=list(SUPPORTED_RESEARCH_DEPTHS),
-                index=list(SUPPORTED_RESEARCH_DEPTHS).index(st.session_state["wiz_research_depth"]),
-            )
-        with p2:
-            st.session_state["wiz_narration_style"] = st.selectbox(
-                "Narration Style (Approved Voice Lock)",
-                options=list(SUPPORTED_NARRATION_STYLES),
-                index=0,
-                help="Robotic and unapproved voices are permanently disabled across BusinessStory Studio.",
-            )
-            st.session_state["wiz_animation_style"] = st.selectbox(
-                "Animation Style",
-                options=list(SUPPORTED_ANIMATION_STYLES),
-                index=0,
-                help="Dynamic story-specific characters only — no permanent presenter.",
-            )
-            st.session_state["wiz_resolution"] = st.selectbox(
-                "Video Resolution",
-                options=list(SUPPORTED_RESOLUTIONS),
-                index=0,
-            )
-
-        st.checkbox(
-            "Zero-Paid-API Execution Mode (Mandatory Safeguard — $0.00 Paid Spend)",
+        zero_paid = st.toggle(
+            "Zero-Paid-API Mode (Recommended — $0.00)",
             value=True,
             disabled=True,
-            help="Prevents automatic paid API upgrades and keeps production strictly inside free-tier limits.",
+            help="Automatic paid API upgrades are permanently disabled in V1.4.1.",
         )
 
-        st.info(
-            "Backend Capability Notice: 4K rendering, 3D CGI, paid API escalation, and robotic fallback voices "
-            "are intentionally disabled so you never trigger an unsupported or costly workflow."
+    st.divider()
+
+    # Section 3 — Optional Reference Material & Uploads
+    with st.expander("📎 Optional Reference URLs, Custom Title, Script & Supporting Documents", expanded=False):
+        st.session_state["cv_title"] = st.text_input(
+            "Custom Documentary Title (Optional)",
+            value=st.session_state["cv_title"],
+            placeholder="Leave blank for Story Director to generate an engaging title",
         )
-
-        b1, b2 = st.columns(2)
-        with b1:
-            if st.button("← Back: Business Topic", key="wiz_back_2"):
-                st.session_state["wiz_step"] = 1
-                st.rerun()
-        with b2:
-            if st.button("Next: Story Structure →", type="primary", key="wiz_next_2"):
-                st.session_state["wiz_step"] = 3
-                st.rerun()
-
-    # STEP 3 — STORY STRUCTURE
-    elif step == 3:
-        st.subheader("Step 3 — Customize Story Structure")
-        st.caption(
-            "Choose the chapters that fit this company's verified history. "
-            "A downfall chapter is optional and never forced onto successful companies."
+        st.session_state["cv_ref_urls"] = st.text_area(
+            "Reference HTTPS URLs (one per line — official reports, filings, articles)",
+            value=st.session_state["cv_ref_urls"],
+            height=75,
+            placeholder="https://www.dmartindia.com/about-us",
         )
+        r1, r2 = st.columns(2)
+        with r1:
+            st.session_state["cv_background"] = st.text_area(
+                "Background Context",
+                value=st.session_state["cv_background"],
+                height=75,
+            )
+            script_upload = st.file_uploader("Optional Script Upload (.txt / .md)", type=["txt", "md"], key="cv_script_up")
+        with r2:
+            st.session_state["cv_instructions"] = st.text_area(
+                "Additional Research Instructions",
+                value=st.session_state["cv_instructions"],
+                height=75,
+            )
+            doc_upload = st.file_uploader("Optional Supporting Document (.txt / .md / .json)", type=["txt", "md", "json"], key="cv_doc_up")
 
-        selected: list[str] = list(st.session_state["wiz_chapters"])
-        updated_selection: list[str] = []
+    uploaded_script_text = script_upload.getvalue().decode("utf-8", errors="ignore") if script_upload else ""
+    supporting_docs_text = doc_upload.getvalue().decode("utf-8", errors="ignore")[:2000] if doc_upload else ""
 
-        left_c, right_c = st.columns(2)
-        for idx, ch in enumerate(CHAPTER_LIBRARY):
-            col = left_c if idx % 2 == 0 else right_c
-            with col:
-                checked = st.checkbox(
-                    f"**{ch['title']}**",
-                    value=(ch["slug"] in selected),
-                    key=f"wiz_ch_{ch['slug']}",
-                    help=ch["description"],
-                )
-                st.caption(ch["description"])
-                if checked:
-                    updated_selection.append(ch["slug"])
+    # Live Estimate Summary Card
+    est_chapters = 10 if st.session_state["cv_duration"] == "10–15 minutes" else (6 if st.session_state["cv_duration"] == "5–7 minutes" else 4)
+    est = estimate_production_requirements(
+        duration_bucket=st.session_state["cv_duration"],
+        chapter_count=est_chapters,
+        max_new_tts_per_run=service.config.default_max_new_tts_requests,
+        custom_minutes=st.session_state["cv_custom_min"] if st.session_state["cv_duration"] == "Custom duration" else None,
+        tts_provider=st.session_state["cv_tts_provider"],
+    )
+    with st.container(border=True):
+        e1, e2, e3, e4 = st.columns(4)
+        e1.markdown(f"**Category:** {effective_category}")
+        e2.markdown(f"**Target Length:** {est['estimated_min_minutes']}–{est['estimated_max_minutes']} min")
+        e3.markdown(f"**Est. TTS Calls:** `{est['estimated_tts_requests']}` ({est['tts_provider']})")
+        e4.markdown(f"**Paid API Cost:** **`$0.00`**")
 
-        st.session_state["wiz_chapters"] = updated_selection
-        st.markdown(f"**Selected Chapters:** {len(updated_selection)}")
-
-        if "downfall" not in updated_selection:
-            st.success("Balanced narrative: No downfall chapter forced — focus stays on verified growth & reinvention.")
-
-        b1, b2 = st.columns(2)
-        with b1:
-            if st.button("← Back: Video Preferences", key="wiz_back_3"):
-                st.session_state["wiz_step"] = 2
-                st.rerun()
-        with b2:
-            if st.button("Next: Review & Approval →", type="primary", key="wiz_next_3"):
-                st.session_state["wiz_step"] = 4
-                st.rerun()
-
-    # STEP 4 — REVIEW & APPROVAL
-    else:
-        st.subheader("Step 4 — Review & Confirm Configuration")
+    if st.button("🚀 Generate Dynamic Research, Storyboard & Episode Pack (0 API Calls)", type="primary", width="stretch", key="cv_submit"):
+        ref_urls = [u.strip() for u in st.session_state["cv_ref_urls"].splitlines() if u.strip()]
+        prov_obj = service.tts_registry.get(st.session_state["cv_tts_provider"]).describe(service.config)
+        default_voice = prov_obj.voices[0]["id"] if prov_obj.voices else APPROVED_VOICE
+        default_model = prov_obj.voices[0]["model"] if prov_obj.voices else APPROVED_TTS_MODEL
 
         payload = {
-            "company": st.session_state["wiz_company"],
-            "industry": st.session_state["wiz_industry"],
-            "country": st.session_state["wiz_country"],
-            "title": st.session_state["wiz_title"],
-            "background_notes": st.session_state["wiz_background"],
-            "research_instructions": st.session_state["wiz_instructions"],
-            "duration_bucket": st.session_state["wiz_duration"],
-            "language": st.session_state["wiz_language"],
-            "research_depth": st.session_state["wiz_research_depth"],
-            "narration_style": st.session_state["wiz_narration_style"],
-            "animation_style": st.session_state["wiz_animation_style"],
-            "resolution": st.session_state["wiz_resolution"],
-            "zero_paid_api": True,
-            "approved_voice": APPROVED_VOICE,
-            "approved_tts_model": APPROVED_TTS_MODEL,
-            "selected_chapters": st.session_state["wiz_chapters"],
+            "topic_prompt": st.session_state["cv_prompt"].strip(),
+            "company": st.session_state["cv_company"].strip(),
+            "industry": st.session_state["cv_industry"].strip(),
+            "country": st.session_state["cv_country"].strip() or "India",
+            "title": st.session_state["cv_title"].strip(),
+            "video_category": st.session_state["cv_category"],
+            "duration_bucket": st.session_state["cv_duration"],
+            "custom_duration_minutes": st.session_state["cv_custom_min"],
+            "language": st.session_state["cv_language"],
+            "research_depth": st.session_state["cv_research_depth"],
+            "narration_style": st.session_state["cv_tone"],
+            "animation_style": st.session_state["cv_anim_style"],
+            "video_format": st.session_state["cv_format"],
+            "resolution": st.session_state["cv_resolution"],
+            "zero_paid_api": bool(zero_paid),
+            "tts_provider": st.session_state["cv_tts_provider"],
+            "approved_voice": default_voice,
+            "approved_tts_model": default_model,
+            "background_notes": st.session_state["cv_background"].strip(),
+            "research_instructions": st.session_state["cv_instructions"].strip(),
+            "reference_urls": ref_urls,
+            "uploaded_script_text": uploaded_script_text,
+            "supporting_docs_summary": supporting_docs_text,
         }
-
-        validation_errors = validate_project_creation(payload)
-        estimate = estimate_production_requirements(
-            duration_bucket=payload["duration_bucket"],
-            chapter_count=len(payload["selected_chapters"]),
-            max_new_tts_per_run=service.config.default_max_new_tts_requests,
-        )
-
-        r1, r2 = st.columns([1.4, 1.2])
-        with r1:
-            with st.container(border=True):
-                st.markdown("#### Documentary Specification")
-                st.markdown(f"- **Company:** {payload['company'] or '*(Missing)*'}")
-                st.markdown(f"- **Industry & Country:** {payload['industry'] or '*(Missing)*'} · {payload['country']}")
-                st.markdown(f"- **Title:** {payload['title'] or 'Auto-generated from company name'}")
-                st.markdown(f"- **Language & Voice:** {payload['language']} · Approved `{APPROVED_VOICE}`")
-                st.markdown(f"- **Visual Style:** {payload['animation_style']}")
-                st.markdown(f"- **Resolution:** {payload['resolution']}")
-                st.markdown(f"- **Chapters Selected:** {len(payload['selected_chapters'])} (Downfall included: {'Yes' if 'downfall' in payload['selected_chapters'] else 'No'})")
-
-        with r2:
-            with st.container(border=True):
-                st.markdown("#### Estimated Duration & API Requirements")
-                st.markdown(
-                    f"- **Estimated Narration Duration:** {estimate['estimated_min_minutes']}–{estimate['estimated_max_minutes']} minutes"
-                )
-                st.markdown(
-                    f"- **Estimated Gemini TTS Requests:** {estimate['estimated_tts_requests']} calls (1 per chapter, cached after generation)"
-                )
-                st.markdown(
-                    f"- **Safe Free-Tier Runs Needed:** ~{estimate['estimated_workflow_runs']} run(s) at {estimate['per_run_safe_budget']} req/run"
-                )
-                st.markdown(f"- **Estimated Paid API Cost:** **$0.00** ({estimate['cost_basis']})")
-
-        if validation_errors:
-            for err in validation_errors:
-                st.error(err)
-
-        explicit_confirm = st.checkbox(
-            "I confirm this documentary configuration, approved Achird narrator, and zero-paid-API policy.",
-            value=False,
-            key="wiz_explicit_confirm",
-        )
-
-        a1, a2, a3 = st.columns([1, 1.5, 1.8])
-        with a1:
-            if st.button("← Back: Story Structure", key="wiz_back_4", width="stretch"):
-                st.session_state["wiz_step"] = 3
-                st.rerun()
-        with a2:
-            if st.button(
-                "💾 Save Project & Open Story Editor",
-                type="primary",
-                disabled=bool(validation_errors),
-                width="stretch",
-                key="wiz_save_draft",
-            ):
-                try:
-                    proj = service.create_project_from_wizard(payload, session)
-                    st.session_state["selected_project_id"] = proj.project_id
-                    st.session_state["wiz_step"] = 1
-                    st.success(f"Created project **{proj.title}**! Opening Story Editor...")
-                    st.session_state["pending_navigation"] = "Story Editor"
-                    st.rerun()
-                except ValidationError as exc:
-                    st.error(str(exc))
-        with a3:
-            action_lbl = (
-                "🧪 Create & Run Safe Demo Simulation"
-                if service.config.is_demo_mode
-                else "🚀 Confirm & Queue Production"
+        try:
+            proj, ws = service.create_universal_project(payload, session)
+            st.session_state["selected_project_id"] = proj.project_id
+            st.success(
+                f"Created **{proj.title}** (`{proj.project_id}`) · Category: **{proj.video_category}** · "
+                f"Episode Pack Valid: **{'Yes' if ws['valid'] else 'Needs Review'}**"
             )
-            if st.button(
-                action_lbl,
-                disabled=(bool(validation_errors) or not explicit_confirm),
-                width="stretch",
-                key="wiz_create_and_start",
-            ):
-                try:
-                    proj = service.create_project_from_wizard(payload, session)
-                    service.approve_screenplay(proj.project_id, session)
-                    service.approve_narration_config(proj.project_id, session)
-                    service.trigger_or_resume_production(
-                        project_id=proj.project_id,
-                        production_mode="RESUME",
-                        max_new_tts_requests=service.config.default_max_new_tts_requests,
-                        previous_run_id="",
-                        force_regenerate_audio=False,
-                        force_regenerate_video=False,
-                        confirmed_by_user=explicit_confirm,
-                        confirmed_force_regeneration=False,
-                        session=session,
-                    )
-                    st.session_state["selected_project_id"] = proj.project_id
-                    st.session_state["wiz_step"] = 1
-                    st.session_state["pending_navigation"] = "Production Tracker"
-                    st.rerun()
-                except (ValidationError, DuplicateSubmissionError, PermissionError) as exc:
-                    st.error(str(exc))
+            st.session_state["pending_navigation"] = "Research Studio"
+            st.rerun()
+        except ValidationError as exc:
+            st.error(str(exc))

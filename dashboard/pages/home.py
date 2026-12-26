@@ -1,4 +1,4 @@
-"""Home Dashboard — Executive overview, Nokia V1.3.1 recovery status, and quick actions."""
+"""Home Dashboard — Universal Studio Overview, Active Jobs, Quota & Provider Status."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -20,25 +20,25 @@ def _navigate(page: str, project_id: str | None = None) -> None:
 def render(service: DashboardProjectService, session: UserSession) -> None:
     metrics = service.get_dashboard_metrics()
     quota = metrics["quota"]
-    projects = service.list_projects()
+    projects = service.list_projects(include_archived=False)
     nokia = service.get_project("proj_nokia_v131") or (projects[0] if projects else None)
+    providers = service.tts_registry.list_descriptors(service.config)
 
     render_page_header(
         title="Studio Home",
-        subtitle="Create evidence-based 10–15 minute Hinglish business documentaries without code.",
+        subtitle="Create 2–20 minute evidence-based documentaries on any company, business idea, or story without code.",
         is_demo_data=service.config.is_demo_mode,
     )
     render_demo_data_banner(service)
 
-    # Top Quick Action Strip
     hero_l, hero_r = st.columns([3.2, 1.4])
     with hero_l:
         st.markdown(
             """
             <div class="bs-card">
-                <h4 style="margin:0 0 0.3rem 0;">Your Guided Documentary Workflow</h4>
-                <p style="margin:0; opacity:0.85;">
-                    Select Business → Configure Video → Review Story → Approve Narration → Generate Video → Track Progress → Review &amp; Download
+                <h4 style="margin:0 0 0.3rem 0;">Universal No-Code Documentary Pipeline</h4>
+                <p style="margin:0; opacity:0.88;">
+                    Enter Any Topic or Prompt → Research Studio → Script Studio → Storyboard Studio → Voice Studio → Production Centre → Export Centre
                 </p>
             </div>
             """,
@@ -46,35 +46,29 @@ def render(service: DashboardProjectService, session: UserSession) -> None:
         )
     with hero_r:
         st.markdown("<div style='height:0.35rem'></div>", unsafe_allow_html=True)
-        if st.button("✨ Create Documentary", type="primary", width="stretch", key="home_cta_create"):
+        if st.button("✨ Create New Video", type="primary", width="stretch", key="home_cta_create"):
             _navigate("Create Video")
-        if st.button("📊 Open Production Tracker", width="stretch", key="home_cta_tracker"):
-            _navigate("Production Tracker", nokia.project_id if nokia else None)
+        if st.button("📊 Open Production Centre", width="stretch", key="home_cta_tracker"):
+            _navigate("Production Centre", nokia.project_id if nokia else None)
 
-    # KPI Row
     k1, k2, k3, k4, k5 = st.columns(5)
     with k1:
         render_metric_card("Active Projects", str(metrics["active_projects"]), "In progress or paused")
     with k2:
-        render_metric_card("Completed", str(metrics["completed_documentaries"]), "Ready for review / done")
+        render_metric_card("Completed Videos", str(metrics["completed_documentaries"]), "Ready for review / done")
     with k3:
         render_metric_card("Queued Jobs", str(metrics["queued_jobs"]), "Waiting to run")
     with k4:
-        render_metric_card("Paused Jobs", str(metrics["paused_jobs"]), "Saved checkpoints intact")
+        render_metric_card("Paused Jobs", str(metrics["paused_jobs"]), "Checkpoints preserved")
     with k5:
-        render_metric_card(
-            "Estimated Paid Cost",
-            f"${metrics['estimated_cost_usd']:.2f}",
-            "Zero-Paid-API Mode active",
-        )
+        render_metric_card("Paid API Cost", f"${metrics['estimated_cost_usd']:.2f}", "Zero-Paid-API Mode ON")
 
     st.markdown("<div style='height:0.5rem'></div>", unsafe_allow_html=True)
 
-    # Current Production Status (Nokia V1.3.1 Recovery Spotlight) + Quota Indicator
     left_col, right_col = st.columns([1.85, 1.15])
 
     with left_col:
-        st.subheader("Current Production Status")
+        st.subheader("Active Production Spotlight (Nokia V1.3.1 Preserved)")
         if nokia:
             rec = nokia.recovery or {}
             completed_ch = len(rec.get("completed_audio_chapters", []))
@@ -85,7 +79,7 @@ def render(service: DashboardProjectService, session: UserSession) -> None:
                 h_l, h_r = st.columns([3, 1.3])
                 with h_l:
                     st.markdown(f"### {nokia.company} — V1.3.1 Documentary")
-                    st.caption(nokia.title)
+                    st.caption(f"{nokia.video_category} · {nokia.title}")
                 with h_r:
                     st.markdown(
                         f"<div style='text-align:right;'>{render_badge(nokia.status)}</div>",
@@ -102,50 +96,44 @@ def render(service: DashboardProjectService, session: UserSession) -> None:
                 rc1, rc2 = st.columns(2)
                 with rc1:
                     st.markdown(f"**Recommended Retry (IST):** {rec.get('earliest_retry_ist') or quota.recommended_retry_ist}")
-                    st.markdown(f"**Narrator:** {nokia.approved_voice} (`{nokia.approved_tts_model}`)")
+                    st.markdown(f"**Voice Lock:** `{nokia.tts_provider}` / `{nokia.approved_voice}`")
                 with rc2:
                     remaining = rec.get("remaining_chapters", [])
-                    st.markdown(f"**Remaining Chapters:** {len(remaining)} ({', '.join(remaining[:3])}{'…' if len(remaining) > 3 else ''})")
-                    st.markdown(f"**Checkpoint Bundle:** `{rec.get('artifact_name', 'v131-recovery-state')}`")
+                    st.markdown(f"**Remaining Chapters:** {len(remaining)}")
+                    st.markdown(f"**Renderer:** `{nokia.animation_style}`")
 
                 b1, b2, b3 = st.columns(3)
                 with b1:
-                    if st.button("🔄 Manage Recovery", width="stretch", key="home_nokia_recovery"):
-                        _navigate("Production Tracker", nokia.project_id)
+                    if st.button("🔄 Production Centre", width="stretch", key="home_nokia_recovery"):
+                        _navigate("Production Centre", nokia.project_id)
                 with b2:
-                    if st.button("📝 Open Story Editor", width="stretch", key="home_nokia_story"):
-                        _navigate("Story Editor", nokia.project_id)
+                    if st.button("🔎 Research Studio", width="stretch", key="home_nokia_research"):
+                        _navigate("Research Studio", nokia.project_id)
                 with b3:
-                    if st.button("🎬 Open Scene Studio", width="stretch", key="home_nokia_scenes"):
-                        _navigate("Scene Studio", nokia.project_id)
+                    if st.button("📝 Script Studio", width="stretch", key="home_nokia_story"):
+                        _navigate("Script Studio", nokia.project_id)
 
     with right_col:
-        st.subheader("API Quota & Cost Guard")
+        st.subheader("Quota & Multi-Provider Status")
         with st.container(border=True):
             st.markdown(
                 render_badge(
                     "PAUSED_QUOTA" if quota.quota_exhausted else "COMPLETED",
-                    "Daily Quota Paused (Demo)" if quota.quota_exhausted else "Free-Tier Guard Active",
+                    "Gemini Free Tier Paused (Demo)" if quota.quota_exhausted else "Zero-Paid-API Guard Active",
                 ),
                 unsafe_allow_html=True,
             )
-            st.markdown(f"**TTS Model:** `{quota.tts_model}`")
-            st.markdown(f"**Approved Voice:** `{quota.approved_voice}`")
-            st.markdown(
-                f"**Recorded Requests:** {quota.confirmed_requests_used} confirmed "
-                f"(Per-run cap: {quota.configured_per_run_budget})"
-            )
-            st.markdown(f"**Cache Hits (Saved Calls):** {quota.cache_hits}")
-            st.markdown(f"**Recommended Retry (IST):** {quota.recommended_retry_ist}")
-            st.caption(
-                "Transparency note: Live Google AI Studio remaining quota is not publicly queryable; "
-                "figures reflect local recorded/demo telemetry."
-            )
-            if st.button("⚡ View Quota & Cost Details", width="stretch", key="home_open_quota"):
-                _navigate("Quota & Cost")
+            st.markdown(f"**Primary Approved Voice:** `{quota.approved_voice}` (`{quota.tts_model}`)")
+            st.markdown(f"**Local Recorded Requests:** `{quota.confirmed_requests_used}` (Per-run cap: `{quota.configured_per_run_budget}`)")
+            st.markdown(f"**Cached Audio Hits:** `{quota.cache_hits}` · **Last Success:** `{quota.last_successful_request_at[:16]}`")
+            st.markdown(f"**Next Eligible Retry (IST):** `{quota.recommended_retry_ist}`")
+            st.markdown("**Configured TTS Providers:**")
+            for p in providers:
+                st.caption(f"• {p.display_name} — {p.status.replace('_', ' ').title()}")
+            if st.button("🎙️ Manage Providers in Voice Studio", width="stretch", key="home_open_voice"):
+                _navigate("Voice Studio")
 
-    # Recent Video Projects
-    st.subheader("Recent Documentary Projects")
+    st.subheader("Recent Projects")
     cols = st.columns(min(4, max(1, len(projects))))
     for idx, proj in enumerate(projects[:4]):
         with cols[idx % len(cols)]:
@@ -153,12 +141,12 @@ def render(service: DashboardProjectService, session: UserSession) -> None:
                 if proj.thumbnail_path and Path(proj.thumbnail_path).exists():
                     st.image(proj.thumbnail_path, width="stretch")
                 st.markdown(f"**{proj.company}**")
-                st.caption(f"{proj.industry} · {proj.duration_bucket}")
+                st.caption(f"{proj.video_category} · {proj.duration_bucket}")
                 st.markdown(
                     render_badge(proj.status)
                     + (" " + render_badge("DRAFT", "DEMO") if proj.is_demo_data else ""),
                     unsafe_allow_html=True,
                 )
-                st.caption(f"{len(proj.chapters)} chapters · ~{round(proj.total_estimated_seconds / 60, 1)} min")
+                st.caption(f"{len(proj.chapters)} chapters · ~{round(proj.total_estimated_seconds / 60, 1)} min · {proj.language}")
                 if st.button("Open Project", key=f"home_open_{proj.project_id}", width="stretch"):
-                    _navigate("Story Editor", proj.project_id)
+                    _navigate("Research Studio", proj.project_id)

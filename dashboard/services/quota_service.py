@@ -1,8 +1,4 @@
-"""Quota, cost estimation, retry scheduling, and future batching readiness service.
-
-Reuses V1.3.1 `engine.quota` retry-window and 429-classification logic without modifying
-the production narration engine. Clearly separates confirmed usage from estimates.
-"""
+"""Quota, cost estimation, retry scheduling, and future batching readiness service (V1.4.1)."""
 from __future__ import annotations
 
 import math
@@ -23,20 +19,45 @@ def estimate_production_requirements(
     duration_bucket: str,
     chapter_count: int,
     max_new_tts_per_run: int = 5,
+    custom_minutes: int | None = None,
+    tts_provider: str = "gemini_tts",
 ) -> dict[str, Any]:
-    """Estimate duration, TTS API requests, and free-tier run batches for a documentary."""
+    """Estimate duration, TTS API requests, and free-tier batches for any documentary."""
     bucket_ranges = {
+        "30-second preview": (30, 45),
+        "2–3 minutes": (120, 180),
         "3–5 minutes": (210, 300),
+        "5–7 minutes": (300, 420),
         "5–10 minutes": (360, 580),
         "10–15 minutes": (660, 840),
+        "15–20 minutes": (900, 1140),
     }
-    min_sec, max_sec = bucket_ranges.get(duration_bucket, (660, 840))
+    if duration_bucket == "Custom duration" and custom_minutes:
+        cmin = max(2, min(20, int(custom_minutes)))
+        min_sec, max_sec = max(120, (cmin - 1) * 60), cmin * 60
+    else:
+        min_sec, max_sec = bucket_ranges.get(duration_bucket, (660, 840))
+
     chapters = max(1, chapter_count)
-    # Current V1.3.1 engine: 1 Gemini TTS API call per chapter (with content-hash caching)
-    estimated_tts_calls = chapters
-    safe_budget = max(1, min(FREE_TIER_DAILY_TTS_LIMIT, max_new_tts_per_run))
-    runs_needed = math.ceil(estimated_tts_calls / safe_budget)
-    days_needed = math.ceil(estimated_tts_calls / FREE_TIER_DAILY_TTS_LIMIT)
+    if tts_provider in {"user_uploaded", "local_open_source"}:
+        estimated_tts_calls = 0
+        runs_needed = 1
+        days_needed = 1
+        cost_basis = (
+            "User-Uploaded Narration ($0.00 remote API calls)"
+            if tts_provider == "user_uploaded"
+            else "Local Open-Source Inference ($0.00 remote API calls)"
+        )
+    else:
+        estimated_tts_calls = chapters
+        safe_budget = max(1, min(FREE_TIER_DAILY_TTS_LIMIT, max_new_tts_per_run))
+        runs_needed = math.ceil(estimated_tts_calls / safe_budget)
+        days_needed = math.ceil(estimated_tts_calls / FREE_TIER_DAILY_TTS_LIMIT)
+        cost_basis = (
+            "Zero-Paid-API Mode (Azure Speech F0 Free Tier)"
+            if tts_provider == "azure_neural_tts"
+            else "Zero-Paid-API Mode (Gemini Free Tier + GitHub Actions Free Tier)"
+        )
 
     return {
         "duration_bucket": duration_bucket,
@@ -44,11 +65,12 @@ def estimate_production_requirements(
         "estimated_max_minutes": round(max_sec / 60.0, 1),
         "chapter_count": chapters,
         "estimated_tts_requests": estimated_tts_calls,
-        "per_run_safe_budget": safe_budget,
+        "per_run_safe_budget": max(1, min(FREE_TIER_DAILY_TTS_LIMIT, max_new_tts_per_run)),
         "estimated_workflow_runs": runs_needed,
         "estimated_free_tier_days": days_needed,
         "estimated_paid_cost_usd": 0.0,
-        "cost_basis": "Zero-Paid-API Mode (Gemini Free Tier + GitHub Actions Free Tier)",
+        "tts_provider": tts_provider,
+        "cost_basis": cost_basis,
     }
 
 
@@ -57,10 +79,7 @@ def plan_future_narration_batching(
     current_chapter_count: int,
     block_minutes: float = 2.5,
 ) -> dict[str, Any]:
-    """Read-only architectural readiness estimate for future 2–3 minute audio block batching.
-
-    Does NOT alter the V1.3.1 per-chapter narration engine.
-    """
+    """Read-only architectural readiness estimate for future 2–3 minute audio block batching."""
     clamped_block_min = max(2.0, min(3.0, float(block_minutes)))
     block_seconds = clamped_block_min * 60.0
     projected_blocks = max(1, math.ceil(max(60, total_estimated_seconds) / block_seconds))
@@ -76,7 +95,7 @@ def plan_future_narration_batching(
         "projected_batched_requests": projected_blocks,
         "projected_requests_saved": saved_calls,
         "projected_savings_percent": savings_pct,
-        "note": "Read-only planning view. V1.3.1 narration engine remains unchanged during V1.4.",
+        "note": "Read-only planning view. V1.3.1 narration engine remains unchanged during V1.4.1.",
     }
 
 
@@ -94,11 +113,16 @@ def build_quota_snapshot(
     paused_budget_job = next((j for j in jobs if j.status == "PAUSED_BUDGET"), None)
     quota_exhausted = paused_quota_job is not None
 
+    last_success_at = ""
+    for j in jobs:
+        if j.new_tts_requests_made > 0 or j.cache_hits > 0:
+            last_success_at = j.updated_at
+            break
+
     retry_info = compute_earliest_retry_times(now_utc=now_utc, reason="daily_quota_exhausted")
     recommended_utc = retry_info["earliest_retry_utc"]
     recommended_ist = retry_info["earliest_retry_ist"]
 
-    # Prefer recovery checkpoint retry timestamp if recorded on Nokia or active paused project
     for proj in projects:
         rec = proj.recovery or {}
         if rec.get("earliest_retry_ist"):
@@ -120,19 +144,15 @@ def build_quota_snapshot(
         )
     else:
         quota_msg = (
-            "No active quota errors recorded in local tracking. Live Google AI Studio remaining quota "
-            "cannot be queried via API and is shown as an estimate only."
+            "No active quota errors recorded in local tracking. Live provider remaining quota "
+            "cannot be queried via public API and is shown strictly as an estimate."
         )
 
-    est_remaining = None
-    if not quota_exhausted:
-        est_remaining = max(0, FREE_TIER_DAILY_TTS_LIMIT - confirmed_requests)
-    else:
-        est_remaining = 0
-
+    est_remaining = 0 if quota_exhausted else max(0, FREE_TIER_DAILY_TTS_LIMIT - confirmed_requests)
     usage_source = "DEMO_SNAPSHOT" if config.is_demo_mode else "LOCAL_RECORDED_TELEMETRY"
 
     return QuotaSnapshot(
+        tts_provider="gemini_tts",
         tts_model=config.approved_tts_model or APPROVED_TTS_MODEL,
         approved_voice=config.approved_voice or APPROVED_VOICE,
         configured_per_run_budget=config.default_max_new_tts_requests,
@@ -144,13 +164,14 @@ def build_quota_snapshot(
         quota_message=quota_msg,
         recommended_retry_utc=recommended_utc,
         recommended_retry_ist=recommended_ist,
+        last_successful_request_at=last_success_at or "No live requests recorded yet",
         paid_api_cost_usd=0.0,
         paid_api_enabled=False,
         github_actions_minutes_used=None,
         github_actions_status_note=(
             "DEMO MODE: GitHub Actions usage is simulated. Connect a least-privilege token in Production Mode to inspect recent run durations."
             if config.is_demo_mode
-            else "Live workflow run durations are read from GitHub Actions runs; account-wide billing minutes remain private to GitHub billing settings."
+            else "Live workflow run durations are read from GitHub Actions runs; account-wide billing minutes remain private."
         ),
         usage_source=usage_source,
         live_quota_verified=False,

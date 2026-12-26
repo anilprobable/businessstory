@@ -1,4 +1,4 @@
-"""BusinessStory AI Studio V1.4 — No-Code Creator Dashboard."""
+"""BusinessStory AI Studio V1.4.1 — Universal No-Code AI Video Creator Dashboard."""
 
-__version__ = "1.4.0"
+__version__ = "1.4.1"
 ENGINE_VERSION = "1.3.1"

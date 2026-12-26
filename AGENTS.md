@@ -20,11 +20,12 @@ Build a cinematic, natural Hinglish business documentary studio capable of produ
 
 ## Quality Gates, Zero-Paid Safeguards & Version Control
 - Enforce all 5 mandatory gates:
-  1. Quality Gate 1: Research and evidence verification (`studio.py research`).
-  2. Quality Gate 2: Storytelling and screenplay review (`studio.py screenplay`).
-  3. Quality Gate 3: Audio-only narrator approval (`studio.py voice-audition`).
+  1. Quality Gate 1: Research and evidence verification (`studio.py research` / Dashboard Research Studio).
+  2. Quality Gate 2: Storytelling and screenplay review (`studio.py screenplay` / Dashboard Script Studio).
+  3. Quality Gate 3: Audio-only narrator approval (`studio.py voice-audition` / Dashboard Voice Studio; supports multi-provider interfaces while keeping approved `Achird` locked for Nokia and never allowing robotic fallbacks or silent provider switches).
   4. Quality Gate 4: Cinematic 30–60s preview approval (`studio.py preview`).
-  5. Quality Gate 5: Full-length 10–15 min video rendering & FFprobe verification.
+  5. Quality Gate 5: Full-length video rendering & output/FFprobe verification.
+- Universal No-Code Dashboard (`dashboard/app.py`): acts strictly as a lightweight control plane (no heavy rendering inside Streamlit), defaults to safe `DEMO` mode, isolates custom topic workspaces under `dashboard/data/projects/<project_id>/`, never falls back to Nokia's episode pack for custom topics, and never interrupts ongoing Nokia production.
 - Prioritize zero paid API cost; no automatic billing or auto-publishing to YouTube (`publish_enabled: false`).
-- Never commit API keys, `.env`, credentials, model weights, or generated media (`output/`, `cache/`, `*.mp4`, `*.mp3`, `*.wav`).
-- Maintain Python unit tests and Remotion TypeScript typechecks. Keep `main` stable; commit and push development work to `dev`.
+- Never commit API keys, `.env`, `.streamlit/secrets.toml`, credentials, local SQLite `.db` files, model weights, or generated media (`output/`, `cache/`, `*.mp4`, `*.mp3`, `*.wav`).
+- Maintain Python unit tests (`tests/` and `dashboard/tests/`) and Remotion TypeScript typechecks. Keep `main` stable; commit dashboard work to its feature branch and never merge into `dev` or `main` without explicit operator approval.

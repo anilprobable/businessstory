@@ -11,13 +11,13 @@ from dashboard.services.project_service import DashboardProjectService
 NAV_ITEMS: tuple[tuple[str, str], ...] = (
     ("Home", "🏠"),
     ("Create Video", "✨"),
-    ("My Projects", "📁"),
-    ("Story Editor", "📝"),
+    ("Research Studio", "🔎"),
+    ("Script Studio", "📝"),
+    ("Storyboard Studio", "🎬"),
     ("Voice Studio", "🎙️"),
-    ("Scene Studio", "🎬"),
-    ("Production Tracker", "📊"),
-    ("Video Library", "🎞️"),
-    ("Quota & Cost", "⚡"),
+    ("Production Centre", "📊"),
+    ("Project Library", "📁"),
+    ("Export Centre", "📦"),
     ("Settings", "⚙️"),
 )
 
@@ -29,7 +29,7 @@ def render_sidebar(
     """Render clean non-technical sidebar navigation across all 10 studio modules."""
     with st.sidebar:
         st.markdown("### 🎥 BusinessStory Studio")
-        st.caption("V1.4 No-Code Documentary Creator")
+        st.caption("V1.4.1 Universal No-Code Video Creator")
 
         if service.config.is_demo_mode:
             st.markdown(
@@ -89,7 +89,7 @@ def render_sidebar(
             )
             st.session_state["selected_project_id"] = chosen_pid
 
-        st.caption("Engine: V1.3.1 · Voice: Achird · $0 Paid API")
+        st.caption("Engine: V1.3.1 · Multi-TTS · $0 Paid API")
         return selected_name
 
 

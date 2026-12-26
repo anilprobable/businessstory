@@ -1,205 +1,85 @@
-# BusinessStory AI Studio V1.4 — No-Code AI Video Creator Dashboard
+# BusinessStory AI Studio V1.4.1 — Universal No-Code Video Creator Dashboard
 
-A lightweight, non-technical **Streamlit control plane** for BusinessStory AI Studio that lets creators plan, edit, approve, monitor, recover, and download 10–15 minute cinematic 2D Hinglish business documentaries without touching GitHub, Python, PowerShell, or API keys.
+A browser-accessible, non-technical **Streamlit control plane** for creating 2–20 minute evidence-based business documentaries on **any company, business idea, industry, comparison, or custom prompt** without code, JSON editing, or terminal commands.
 
 ---
 
 ## 1. Architecture Overview
 
-V1.4 strictly separates the **Creator Control Plane (Streamlit)** from the **Heavy Media Production Engine (V1.3.1 Remotion + FFmpeg + Gemini TTS on GitHub Actions)**.
-
-```
-Non-Technical Creator (Browser)
-        │
-        ▼
-Streamlit Creator Dashboard (dashboard/app.py)
-  ├── Theme & Responsive UI (Dark / Light)
-  ├── 10 Workspace Modules (Home → Settings)
-  ├── Validation & Security Layer (No shell injection, No paid API, No robotic voices)
-  ├── SQLite Project & Job Repository (Metadata only — zero video blobs in DB)
-  ├── Optional Supabase Sync Adapter (Future multi-user persistence)
-  └── Control-Plane Mode Switch
-        ├── DEMO MODE (Default): MockBackendService + real Nokia V1.3.1 artifacts (0 API calls)
-        └── PRODUCTION MODE (Opt-in + Operator Auth): GitHub REST API → full_documentary.yml (V1.3.1)
-```
-
-### Core Architectural Safeguards
-- **Zero Heavy Rendering in Streamlit:** Remotion rendering and FFmpeg video assembly remain on the V1.3.1 engine / GitHub Actions.
-- **Zero-Paid-API Default (`$0.00`):** `ENABLE_PAID_API=false` is enforced across configuration, validation, and UI.
-- **Approved Voice Lock:** Only approved natural male Indian Hinglish narrator `Achird` (`gemini-2.5-flash-preview-tts`) is allowed; robotic/system fallbacks (`eSpeak`, `pyttsx3`, Windows SAPI5, silent audio) are permanently blocked.
-- **No Permanent Presenter:** Scene Studio enforces episode-specific dynamic casts derived from each company's historical eras.
-- **Two Strict Modes:**
-  - `DEMO MODE` (default): Uses real `episodes/nokia_v13_documentary.json` data, V1.3.1 Nokia recovery checkpoints, and authentic Nokia preview renders. Cannot trigger real workflows or consume Gemini TTS quota.
-  - `PRODUCTION MODE` (disabled by default): Requires explicit server-side opt-in (`allow_production_dispatch = true`), a least-privilege GitHub token, operator SHA-256 passphrase sign-in, and manual user confirmation before dispatching workflows.
-
----
-
-## 2. Application Structure
+V1.4.1 cleanly separates the **No-Code Creator Control Plane (Streamlit)** from the **Production & Rendering Engine (V1.3.1 Remotion + FFmpeg + GitHub Actions)** while preparing modular interfaces for **Multi-Provider TTS** and the future **V1.5 Cinematic Animation Engine**.
 
 ```text
-dashboard/
-├── app.py                              # Main Streamlit entry point
-├── config/
-│   ├── settings.py                     # Server-side config & secret loader (DEMO default)
-│   └── dashboard.toml.example          # Non-secret studio configuration template
-├── models/
-│   └── schemas.py                      # Typed domain models, 11 production states, 10 stages
-├── repositories/
-│   ├── sqlite_repo.py                  # Local SQLite store (projects, jobs, idempotency, audit)
-│   └── supabase_repo.py                # Optional Supabase PostgREST sync adapter
-├── services/
-│   ├── auth_service.py                 # Operator SHA-256 auth & private artifact authorization
-│   ├── validation_service.py           # Form/workflow sanitization & shell-injection prevention
-│   ├── quota_service.py                # Confirmed vs estimated quota, IST retry, 2–3 min batching planner
-│   ├── github_service.py               # GitHub Actions REST client (blocked in DEMO mode)
-│   ├── mock_backend.py                 # Deterministic zero-quota DEMO workflow simulator
-│   ├── artifact_service.py             # Local media discovery + SRT/Screenplay/ZIP builder
-│   ├── project_service.py              # Orchestration facade + duplicate submission guard
-│   └── logging_service.py              # Secret-scrubbing troubleshooting logger
-├── components/
-│   ├── theme.py                        # Dark & Light CSS studio themes & semantic badges
-│   └── layout.py                       # 10-module sidebar, demo banners, troubleshooting drawer
-├── pages/                              # All 10 creator workspace modules
-│   ├── home.py
-│   ├── create_video.py
-│   ├── my_projects.py
-│   ├── story_editor.py
-│   ├── voice_studio.py
-│   ├── scene_studio.py
-│   ├── production_tracker.py
-│   ├── video_library.py
-│   ├── quota_cost.py
-│   └── settings.py
-├── assets/nokia_previews/              # Optimized V1.2/V1.3 Nokia 2D preview artwork
-├── mock_data/nokia_seed.py             # Real Nokia V1.3.1 pack loader + labeled demo projects
-└── tests/test_dashboard.py             # 12 offline automated tests (incl. Streamlit AppTest)
+Creator (Browser — Local or Streamlit Community Cloud HTTPS)
+        │
+        ▼
+BusinessStory Creator Dashboard (dashboard/app.py)
+  ├── 10 Studio Modules (Home → Settings, Dark & Light Themes)
+  ├── Universal Prompt Parser & 11-Category Auto-Detector (story_director.py)
+  ├── 17-Dimension Evidence Research Engine (research_engine.py)
+  ├── Dynamic V1.3.1 Episode Pack Generator & Output Validator (episode_generator.py)
+  ├── Multi-Provider TTS Registry (Gemini / Azure F0 / Local Open-Source / User WAV-MP3)
+  ├── Future V1.5 Animation Provider Interfaces (animation_providers.py)
+  ├── SQLite Project & Job Store + Optional Supabase Sync (metadata only, 0 video blobs)
+  └── Mode & Authorization Gate
+        ├── DEMO MODE (Default): Mock execution, isolated workspaces, 0 AI calls
+        └── PRODUCTION MODE (Opt-in + Operator SHA-256 Auth): GitHub Actions dispatch
 ```
 
 ---
 
-## 3. Windows Local Quick Start (DEMO Mode)
+## 2. What Is Working, What Is Mocked, and What Requires External Credentials / Approval
 
-### Option A — One-Click Windows Launch
-Double-click `start_dashboard.bat` or run in PowerShell:
+| Capability | Status in V1.4.1 | Notes |
+|---|---|---|
+| Universal prompt creation & 11-category auto-detection | **Working (Offline)** | Tested on Amul, D-Mart, Cloud Kitchen, Indian Startup, Fictional Tea Stall, and Nokia. |
+| 17-dimension Research Studio & evidence classification | **Working (Offline)** | Zero fabricated figures/quotes; fictional & hypothetical stories prominently labeled. |
+| Dynamic isolated episode packs (`dashboard/data/projects/<id>/episode_pack.json`) | **Working & Validated** | Validated directly against `engine.documentary.validate_v13_episode()`. Never falls back to Nokia. |
+| Script Studio, Storyboard Studio, Project Library (Duplicate/Archive), Export Centre | **Working (Offline)** | Zero AI calls when editing/saving; 10 export items + Section 18 output checklist. |
+| Provider A — Gemini TTS (`Achird`) | **Preserved / Mocked in Dev** | Zero live TTS requests made in V1.4.1 testing; live synthesis requires `GEMINI_API_KEY` in GitHub Actions / local `.env`. |
+| Provider B — Azure Neural TTS (F0 Free Tier) | **Interface Ready / Mocked** | SSML Hinglish builder ready; requires `AZURE_SPEECH_KEY` & `AZURE_SPEECH_REGION` (F0 tier only). |
+| Provider C — Local Open-Source TTS (AI4Bharat Indic Parler-TTS) | **Evaluated / Approval-Gated** | Apache-2.0 candidate documented (~3.5 GB download, 8+ GB VRAM GPU recommended). **No weights downloaded without approval.** |
+| Provider D — User-Uploaded Narration (WAV/MP3) | **Working (Offline)** | Validates format, sample rate, duration & rejects silent audio; saves in project folder. |
+| V1.5 Cinematic Animation Engine (ComfyUI / Blender / I2V) | **Interface Ready / Coming Soon** | Modular contracts prepared; styles 3–6 labeled *Coming Soon*; Nokia stays on V1.3.1 renderer. |
+| Streamlit Community Cloud Deployment | **Prepared (Not Yet Deployed)** | `requirements.txt`, `.streamlit/config.toml`, secrets template & guide ready; live HTTPS URL must be verified after publishing. |
+
+---
+
+## 3. Local Windows Launch Command (DEMO Mode)
 
 ```powershell
 .\start_dashboard.ps1
-```
-
-### Option B — Manual Installation & Startup
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements-dashboard.txt
+# or directly:
 .\.venv\Scripts\streamlit.exe run dashboard/app.py
 ```
 
-Open `http://localhost:8501` in your browser. By default the dashboard starts in **DEMO MODE** (`BUSINESSSTORY_DASHBOARD_MODE=DEMO`) with zero external API calls.
+See [docs/STREAMLIT_CLOUD_DEPLOYMENT.md](STREAMLIT_CLOUD_DEPLOYMENT.md) for secure HTTPS deployment to Streamlit Community Cloud, operator authentication setup, and server-side secrets configuration.
 
 ---
 
-## 4. Streamlit Community Cloud Deployment Guide
+## 4. Automated Test Results (Offline, Zero API Calls)
 
-1. Push the branch containing the dashboard (`feature/v1.4-creator-dashboard`, or `dev` once approved and merged) to GitHub.
-2. Open [Streamlit Community Cloud](https://share.streamlit.io/) and click **New app**.
-3. Configure:
-   - **Repository:** `anilprobable/businessstory`
-   - **Branch:** `feature/v1.4-creator-dashboard` (or `dev` after merge)
-   - **Main file path:** `dashboard/app.py`
-   - **Python version:** `3.12`
-4. Ensure `requirements-dashboard.txt` dependencies are installed (if deploying directly on Streamlit Cloud, either point requirements to `requirements-dashboard.txt` or copy its 5 lightweight packages into `requirements.txt` at deploy time).
-5. Under **App Settings → Secrets**, paste the template from `.streamlit/secrets.toml.example`. Keep `app_mode = "DEMO"` until you are ready to enable controlled Production Mode.
+- **V1.4.1 Dashboard Suite (`dashboard/tests/test_dashboard.py`)**: **11 / 11 PASSED**
+  - Real Streamlit `AppTest` startup & navigation across all 10 V1.4.1 pages
+  - Multi-topic dynamic creation & `validate_v13_episode()` verification across **Amul**, **D-Mart**, **Cloud Kitchen**, **Indian Startup**, and **Fictional Tea Stall**
+  - Research Studio 17-dimension editing, HTTPS source validation & Gate 1 approval
+  - Multi-provider TTS (Gemini, Azure F0 SSML, AI4Bharat Indic Parler-TTS evaluation, WAV upload quality + silent-audio rejection, robotic voice blocklist)
+  - Project isolation, duplicate/archive, Pause/Resume/Retry/Cancel, duplicate/overlap submission protection, Section 18 output validation, operator auth, Export Centre ZIP, and secret redaction (GitHub, Gemini, Azure, Supabase)
+- **Existing V1.0–V1.3.1 Engine Suite (`tests/`)**: **54 / 54 PASSED** (zero regressions; Nokia untouched)
 
 ---
 
-## 5. Secure Secrets & Production Integration Guide
-
-Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` (gitignored; **never commit secrets**):
-
-```toml
-[dashboard]
-app_mode = "PRODUCTION"
-allow_production_dispatch = true
-operator_passphrase_sha256 = "<sha256-hex-of-strong-passphrase>"
-enable_paid_api = false
-enable_robotic_fallback = false
-
-[github]
-repo_owner = "anilprobable"
-repo_name = "businessstory"
-target_branch = "dev"
-workflow_file = "full_documentary.yml"
-token = "<least-privilege-fine-grained-pat>"
-
-[supabase]
-url = ""
-anon_key = ""
-```
-
-### Least-Privilege GitHub Fine-Grained PAT Scopes
-When creating a GitHub Personal Access Token for `PRODUCTION` mode, restrict it to **only** `anilprobable/businessstory` with:
-- **Actions:** Read and write (required to inspect runs and trigger `workflow_dispatch` on `full_documentary.yml`)
-- **Contents:** Read-only
-- No admin, billing, repo deletion, or org-wide permissions.
-
-### Generating the Operator Passphrase Hash
-```powershell
-python -c "import hashlib; print(hashlib.sha256(b'your-strong-passphrase').hexdigest())"
-```
-
----
-
-## 6. Automated Test Results (Offline, Zero API Calls)
-
-All tests execute strictly offline with zero Gemini TTS requests and zero Remotion renders:
-
-- **V1.4 Creator Dashboard Suite (`dashboard/tests/test_dashboard.py`)**: **12 / 12 PASSED**
-  - Real Streamlit `AppTest` startup and full navigation across all 10 sidebar modules
-  - Project creation without forced downfall
-  - Form & workflow parameter sanitization (shell injection, path traversal, robotic voice, paid API, unsupported resolution)
-  - Hinglish screenplay editing & chapter reordering with network calls asserted forbidden
-  - Mock V1.3.1 workflow simulation reusing cached Nokia Chapters 1–5
-  - All 11 production states & 10 pipeline stages verified
-  - Checkpoint recovery restore & forced regeneration extra confirmation guard
-  - Quota telemetry (confirmed vs estimated, IST retry, `$0.00` paid spend, future 2–3 min batching planner)
-  - Duplicate idempotency & overlapping active job prevention
-  - Authorization enforcement (DEMO lock + Production operator SHA-256 login)
-  - Download Centre 10 deliverables, ZIP bundle contents, and private artifact auth guard
-  - Secret redaction across config `repr`, safe summary, and logger
-- **Existing V1.0–V1.3.1 Engine Suite (`tests/`)**: **54 / 54 PASSED** (zero regressions)
-
-Run both suites locally:
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s dashboard/tests -v
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-```
-
----
-
-## 7. Screenshots of All Major Pages
+## 5. V1.4.1 Dashboard Screenshots
 
 | Module | Preview |
 |---|---|
 | **Home Dashboard (Dark)** | ![Home Dark](screenshots/01_home_dark.png) |
 | **Home Dashboard (Light Theme)** | ![Home Light](screenshots/11_home_light_theme.png) |
-| **Create Video Wizard** | ![Create Video](screenshots/02_create_video_wizard.png) |
-| **My Projects** | ![My Projects](screenshots/03_my_projects.png) |
-| **Story Editor (Hinglish)** | ![Story Editor](screenshots/04_story_editor.png) |
-| **Voice Studio (Achird Lock)** | ![Voice Studio](screenshots/05_voice_studio.png) |
-| **Scene Studio (2D Storyboard)** | ![Scene Studio](screenshots/06_scene_studio.png) |
-| **Production Tracker & V1.3.1 Recovery** | ![Production Tracker](screenshots/07_production_tracker_recovery.png) |
-| **Video Library & Download Centre** | ![Video Library](screenshots/08_video_library_download_centre.png) |
-| **Quota & Cost Dashboard** | ![Quota and Cost](screenshots/09_quota_and_cost.png) |
-| **Settings & Security** | ![Settings](screenshots/10_settings_security.png) |
-
----
-
-## 8. Known Limitations & Future Compatibility
-
-### Current V1.4 Limitations
-1. **Live Gemini Remaining Quota:** Google AI Studio does not expose a public REST endpoint for remaining free-tier daily TTS quota; Quota & Cost transparently labels recorded usage vs estimated remaining allowance.
-2. **Large Media Files Outside Git & SQLite:** Generated `.mp4` and `.wav` files are intentionally excluded from Git and SQLite. Local files under `output/` and `cache/v1_3/` are auto-detected for playback and download; remote GitHub Actions artifacts require authenticated `PRODUCTION` mode access.
-3. **Ephemeral Local SQLite on Streamlit Cloud:** Local SQLite resets on Streamlit Community Cloud container restarts; configure optional Supabase credentials (`[supabase]`) for durable cloud metadata persistence.
-4. **Narration Batching:** The 2–3 minute audio block planner in Quota & Cost is read-only architecture readiness; the V1.3.1 per-chapter narration engine is intentionally untouched in V1.4.
-
-### Future Compatibility (V1.5+)
-Data models and adapters already carry clean extension seams (`channel_profile`, `owner_id`, `narration_batching_strategy`, `OptionalSupabaseSyncAdapter`, and `publish_enabled: false`) to support multi-user access, multiple YouTube channels, educational/cartoon storytelling formats, scheduled queues, optional n8n webhooks, additional approved neural voices, and human-approved publishing — while keeping this repository completely independent from MarketSense India.
+| **Create Video (Universal Prompt & 11 Categories)** | ![Create Video](screenshots/02_create_video_universal.png) |
+| **Research Studio (17 Dimensions & Evidence)** | ![Research Studio](screenshots/03_research_studio.png) |
+| **Script Studio** | ![Script Studio](screenshots/04_script_studio.png) |
+| **Storyboard Studio (Dynamic Cast & V1.5 Contracts)** | ![Storyboard Studio](screenshots/05_storyboard_studio.png) |
+| **Voice Studio (Multi-Provider TTS & Upload)** | ![Voice Studio](screenshots/06_voice_studio_multiprovider.png) |
+| **Production Centre (Pause/Resume/Retry/Cancel)** | ![Production Centre](screenshots/07_production_centre.png) |
+| **Project Library (Duplicate & Archive)** | ![Project Library](screenshots/08_project_library.png) |
+| **Export Centre & Output Validation** | ![Export Centre](screenshots/09_export_centre.png) |
+| **Settings, Quota, V1.5 Animation & Cloud** | ![Settings](screenshots/10_settings_security.png) |

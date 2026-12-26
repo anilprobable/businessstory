@@ -1,4 +1,4 @@
-"""Dashboard page modules for all 10 creator workspace sections."""
+"""Dashboard page modules for all 10 V1.4.1 creator workspace sections."""
 
 from dashboard.pages import (
     create_video,
@@ -6,6 +6,7 @@ from dashboard.pages import (
     my_projects,
     production_tracker,
     quota_cost,
+    research_studio,
     scene_studio,
     settings,
     story_editor,
@@ -19,6 +20,7 @@ __all__ = [
     "my_projects",
     "production_tracker",
     "quota_cost",
+    "research_studio",
     "scene_studio",
     "settings",
     "story_editor",

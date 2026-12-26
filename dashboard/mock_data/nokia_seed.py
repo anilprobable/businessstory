@@ -301,6 +301,12 @@ def _enrich_chapters_from_pack(pack: dict[str, Any], completed_ids: set[str], re
 def build_seed_projects(repo_root: Path = REPO_ROOT) -> list[DocumentaryProject]:
     """Build initial seeded projects using real Nokia V1.3.1 episode pack + demo catalog."""
     nokia_pack = load_real_nokia_pack(repo_root)
+    nokia_research_path = repo_root / "episodes" / "nokia_research.json"
+    nokia_research = (
+        json.loads(nokia_research_path.read_text(encoding="utf-8"))
+        if nokia_research_path.exists()
+        else {}
+    )
     retry = compute_earliest_retry_times(reason="daily_quota_exhausted")
 
     completed_nokia = {
@@ -326,26 +332,47 @@ def build_seed_projects(repo_root: Path = REPO_ROOT) -> list[DocumentaryProject]
         country="Finland",
         title=nokia_pack.get("title", "Nokia — The Rise, Fall and Reinvention of a Mobile Phone Empire"),
         status=ProductionState.PAUSED_QUOTA.value,
+        topic_prompt="The rise and fall of Nokia",
+        video_category="Rise and fall",
+        content_nature="factual",
         language="Hinglish",
         duration_bucket="10–15 minutes",
+        video_format="YouTube landscape — 16:9",
         research_depth="Deep Evidence-First (17 Dimensions — Recommended)",
-        narration_style="Conversational Male Indian Storyteller (Achird — Approved)",
-        animation_style="Cinematic 2D Storytelling (Story-Specific Cast)",
-        resolution="1080p Full HD (1920×1080)",
+        narration_style="Natural male Indian business storyteller",
+        animation_style="Classic documentary — existing engine",
+        resolution="1080p production",
         zero_paid_api=True,
         has_decline=True,
         background_notes="V1.3.1 reference documentary loaded directly from episodes/nokia_v13_documentary.json.",
         research_instructions="Verify all historical milestones from Nokia Form 20-F and Annual Reports.",
+        tts_provider="gemini_tts",
         approved_voice=APPROVED_VOICE,
         approved_tts_model=APPROVED_TTS_MODEL,
+        research_approved=True,
         screenplay_approved=True,
         narration_approved=True,
+        story_hook="एक समय था, जब mobile phone का मतलब ही Nokia हुआ करता था — लेकिन Nokia की शुरुआत mobile phone से नहीं, 1865 में Finland की एक wood pulp mill से हुई थी।",
         episode_pack_path="episodes/nokia_v13_documentary.json",
         thumbnail_path=_resolve_preview_asset("thumbnail.jpg", repo_root),
         is_demo_data=True,
         created_at="2026-12-24T09:15:00Z",
         updated_at="2026-12-26T04:40:00Z",
         youtube_meta=dict(nokia_pack.get("youtube", {})),
+        research_dimensions=dict(nokia_research.get("dimensions", {})),
+        timeline_milestones=[
+            {"year": "1865", "label": "Wood Pulp Mill", "sublabel": "Tampere, Finland"},
+            {"year": "1967", "label": "Nokia Corp.", "sublabel": "3-Way Industrial Merger"},
+            {"year": "1990s", "label": "Mobile Boom", "sublabel": "Global GSM Leader"},
+            {"year": "2014", "label": "Devices Sale", "sublabel": "Sold to Microsoft"},
+            {"year": "2016+", "label": "B2B Networks", "sublabel": "Alcatel-Lucent & Bell Labs"},
+        ],
+        environments=[
+            {"name": "1865 Nokianvirta Wood Pulp Mill", "type": "Historical Factory", "mood": "Crisp Nordic morning mist & timber wheel"},
+            {"name": "1990s Helsinki Mobile R&D Lab", "type": "Engineering Lab", "mood": "Focused studio bench light & keypad prototypes"},
+            {"name": "2011 Corporate Strategy Boardroom", "type": "Boardroom", "mood": "Dramatic winter twilight glass facade"},
+            {"name": "Modern 5G / Optical Telecom Skyline", "type": "Smart City", "mood": "Hopeful dusk violet & cyan connectivity glow"},
+        ],
         sources=list(nokia_pack.get("sources", [])),
         claims=list(nokia_pack.get("claims", [])),
         characters=list(nokia_pack.get("characters", [])),

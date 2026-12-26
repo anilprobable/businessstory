@@ -13,6 +13,8 @@ STATUS_META: dict[str, tuple[str, str, str]] = {
     "RENDERING": ("Rendering Video", "#0ea5e9", "rgba(14,165,233,0.16)"),
     "PAUSED_QUOTA": ("Paused — Daily Quota", "#f59e0b", "rgba(245,158,11,0.18)"),
     "PAUSED_BUDGET": ("Paused — Run Budget", "#f97316", "rgba(249,115,22,0.18)"),
+    "PAUSED_USER": ("Paused by Creator", "#eab308", "rgba(234,179,8,0.18)"),
+    "CANCELLED": ("Cancelled", "#64748b", "rgba(100,116,139,0.20)"),
     "FAILED": ("Attention Needed", "#ef4444", "rgba(239,68,68,0.18)"),
     "READY_FOR_MANUAL_REVIEW": ("Ready for Review", "#10b981", "rgba(16,185,129,0.18)"),
     "COMPLETED": ("Completed", "#059669", "rgba(5,150,105,0.20)"),

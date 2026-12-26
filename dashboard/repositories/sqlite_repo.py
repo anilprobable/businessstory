@@ -1,4 +1,4 @@
-"""SQLite local repository for project metadata, jobs, and quota tracking.
+"""SQLite local repository for project metadata, jobs, voice profiles, and audit trail.
 
 Stores structured JSON metadata only — never stores large MP4/WAV media files
 inside the database.
@@ -6,6 +6,7 @@ inside the database.
 from __future__ import annotations
 
 from contextlib import contextmanager
+from dataclasses import fields
 import json
 import sqlite3
 from pathlib import Path
@@ -15,12 +16,35 @@ from dashboard.models.schemas import (
     ACTIVE_PRODUCTION_STATES,
     DocumentaryProject,
     ProductionJob,
+    VoiceProfile,
     utc_now_iso,
 )
 
+_PROJECT_FIELDS = {f.name for f in fields(DocumentaryProject)}
+_JOB_FIELDS = {f.name for f in fields(ProductionJob)}
+_VOICE_FIELDS = {f.name for f in fields(VoiceProfile)}
+
+
+def _load_project(payload_json: str) -> DocumentaryProject:
+    raw = json.loads(payload_json)
+    filtered = {k: v for k, v in raw.items() if k in _PROJECT_FIELDS}
+    return DocumentaryProject(**filtered)
+
+
+def _load_job(payload_json: str) -> ProductionJob:
+    raw = json.loads(payload_json)
+    filtered = {k: v for k, v in raw.items() if k in _JOB_FIELDS}
+    return ProductionJob(**filtered)
+
+
+def _load_voice_profile(payload_json: str) -> VoiceProfile:
+    raw = json.loads(payload_json)
+    filtered = {k: v for k, v in raw.items() if k in _VOICE_FIELDS}
+    return VoiceProfile(**filtered)
+
 
 class SQLiteProjectRepository:
-    """Thread-safe lightweight SQLite store for V1.4 dashboard state."""
+    """Thread-safe lightweight SQLite store for V1.4.1 dashboard state."""
 
     def __init__(self, db_path: Path) -> None:
         self.db_path = Path(db_path)
@@ -70,6 +94,14 @@ class SQLiteProjectRepository:
 
                 CREATE INDEX IF NOT EXISTS idx_jobs_idempotency
                     ON production_jobs(idempotency_key);
+
+                CREATE TABLE IF NOT EXISTS voice_profiles (
+                    profile_id TEXT PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    provider TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    payload_json TEXT NOT NULL
+                );
 
                 CREATE TABLE IF NOT EXISTS audit_events (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -128,14 +160,16 @@ class SQLiteProjectRepository:
             ).fetchone()
         if not row:
             return None
-        return DocumentaryProject(**json.loads(row["payload_json"]))
+        return _load_project(row["payload_json"])
 
     def list_projects(
         self,
         company_query: str = "",
         status: str = "",
         industry: str = "",
+        category: str = "",
         owner_id: str = "",
+        include_archived: bool = False,
     ) -> list[DocumentaryProject]:
         with self._connect() as conn:
             rows = conn.execute(
@@ -145,15 +179,24 @@ class SQLiteProjectRepository:
         q = company_query.strip().lower()
         st_filter = status.strip().upper()
         ind_filter = industry.strip().lower()
+        cat_filter = category.strip().lower()
         for row in rows:
-            proj = DocumentaryProject(**json.loads(row["payload_json"]))
+            proj = _load_project(row["payload_json"])
+            if not include_archived and proj.archived:
+                continue
             if owner_id and proj.owner_id != owner_id:
                 continue
-            if q and q not in proj.company.lower() and q not in proj.title.lower():
+            if q and (
+                q not in proj.company.lower()
+                and q not in proj.title.lower()
+                and q not in proj.topic_prompt.lower()
+            ):
                 continue
             if st_filter and st_filter != "ALL" and proj.status.upper() != st_filter:
                 continue
             if ind_filter and ind_filter != "all" and proj.industry.lower() != ind_filter:
+                continue
+            if cat_filter and cat_filter != "all" and proj.video_category.lower() != cat_filter:
                 continue
             results.append(proj)
         return results
@@ -194,6 +237,14 @@ class SQLiteProjectRepository:
             )
         return job
 
+    def get_job(self, job_id: str) -> ProductionJob | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT payload_json FROM production_jobs WHERE job_id = ?",
+                (job_id,),
+            ).fetchone()
+        return _load_job(row["payload_json"]) if row else None
+
     def list_jobs(self, project_id: str | None = None) -> list[ProductionJob]:
         with self._connect() as conn:
             if project_id:
@@ -205,7 +256,7 @@ class SQLiteProjectRepository:
                 rows = conn.execute(
                     "SELECT payload_json FROM production_jobs ORDER BY updated_at DESC"
                 ).fetchall()
-        return [ProductionJob(**json.loads(r["payload_json"])) for r in rows]
+        return [_load_job(r["payload_json"]) for r in rows]
 
     def get_active_job(self, project_id: str) -> ProductionJob | None:
         for job in self.list_jobs(project_id=project_id):
@@ -221,9 +272,31 @@ class SQLiteProjectRepository:
                 "SELECT payload_json FROM production_jobs WHERE idempotency_key = ? LIMIT 1",
                 (idempotency_key,),
             ).fetchone()
-        if not row:
-            return None
-        return ProductionJob(**json.loads(row["payload_json"]))
+        return _load_job(row["payload_json"]) if row else None
+
+    def upsert_voice_profile(self, profile: VoiceProfile) -> VoiceProfile:
+        payload = json.dumps(profile.to_dict(), ensure_ascii=False)
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO voice_profiles (profile_id, name, provider, updated_at, payload_json)
+                VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT(profile_id) DO UPDATE SET
+                    name=excluded.name,
+                    provider=excluded.provider,
+                    updated_at=excluded.updated_at,
+                    payload_json=excluded.payload_json
+                """,
+                (profile.profile_id, profile.name, profile.provider, utc_now_iso(), payload),
+            )
+        return profile
+
+    def list_voice_profiles(self) -> list[VoiceProfile]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT payload_json FROM voice_profiles ORDER BY updated_at DESC"
+            ).fetchall()
+        return [_load_voice_profile(r["payload_json"]) for r in rows]
 
     def record_audit_event(
         self,

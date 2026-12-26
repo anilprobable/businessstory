@@ -1,4 +1,4 @@
-"""Typed domain models for BusinessStory AI Studio V1.4."""
+"""Typed domain models for BusinessStory AI Studio V1.4.1."""
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
@@ -16,6 +16,8 @@ class ProductionState(str, Enum):
     RENDERING = "RENDERING"
     PAUSED_QUOTA = "PAUSED_QUOTA"
     PAUSED_BUDGET = "PAUSED_BUDGET"
+    PAUSED_USER = "PAUSED_USER"
+    CANCELLED = "CANCELLED"
     FAILED = "FAILED"
     READY_FOR_MANUAL_REVIEW = "READY_FOR_MANUAL_REVIEW"
     COMPLETED = "COMPLETED"
@@ -36,6 +38,7 @@ PAUSED_STATES: frozenset[str] = frozenset(
     {
         ProductionState.PAUSED_QUOTA.value,
         ProductionState.PAUSED_BUDGET.value,
+        ProductionState.PAUSED_USER.value,
     }
 )
 
@@ -43,34 +46,61 @@ PIPELINE_STAGES: tuple[dict[str, str], ...] = (
     {"key": "research", "number": "1", "label": "Research", "detail": "17-dimension business & historical investigation"},
     {"key": "evidence_verification", "number": "2", "label": "Evidence Verification", "detail": "Official filings, annual reports & source mapping"},
     {"key": "screenplay", "number": "3", "label": "Screenplay", "detail": "Natural Hinglish chapters, story arc & captions"},
-    {"key": "narration", "number": "4", "label": "Narration", "detail": "Approved Achird Gemini TTS chapter synthesis"},
+    {"key": "narration", "number": "4", "label": "Narration", "detail": "Approved multi-provider narration synthesis"},
     {"key": "cast_environment", "number": "5", "label": "Character & Environment Prep", "detail": "Story-specific 2D cast & historical era palettes"},
     {"key": "animation", "number": "6", "label": "Animation", "detail": "Cinematic 2D Remotion shot choreography"},
-    {"key": "chapter_rendering", "number": "7", "label": "Chapter Rendering", "detail": "Per-chapter 1080p MP4 rendering & checkpointing"},
+    {"key": "chapter_rendering", "number": "7", "label": "Chapter Rendering", "detail": "Per-chapter MP4 rendering & checkpointing"},
     {"key": "final_assembly", "number": "8", "label": "Final Video Assembly", "detail": "FFmpeg concat, audio ducking & subtitle sync"},
-    {"key": "quality_verification", "number": "9", "label": "Quality Verification", "detail": "FFprobe, loudness & blank-frame QC audit"},
+    {"key": "quality_verification", "number": "9", "label": "Quality Verification", "detail": "FFprobe, loudness, sync & factual QC audit"},
     {"key": "ready_for_review", "number": "10", "label": "Ready for Review", "detail": "Deliverables ZIP ready for human approval"},
 )
 
 CHAPTER_LIBRARY: tuple[dict[str, Any], ...] = (
-    {"slug": "founder_background", "title": "Founder Background", "required": False, "default_selected": True, "is_downfall": False, "description": "Early life, craft, and worldview of the founders."},
-    {"slug": "business_origins", "title": "Business Origins", "required": True, "default_selected": True, "is_downfall": False, "description": "How the company started from scratch and spotted its opening."},
+    {"slug": "opening_hook", "title": "Opening Hook & Premise", "required": True, "default_selected": True, "is_downfall": False, "description": "High-curiosity nonlinear hook that frames the central question."},
+    {"slug": "founder_background", "title": "Founder Background", "required": False, "default_selected": True, "is_downfall": False, "description": "Early life, craft, and worldview of the founders or protagonists."},
+    {"slug": "business_origins", "title": "Business Origins", "required": True, "default_selected": True, "is_downfall": False, "description": "How the venture started from scratch and spotted its market opening."},
     {"slug": "initial_challenges", "title": "Initial Challenges", "required": False, "default_selected": True, "is_downfall": False, "description": "Early constraints, capital hurdles, and first survival tests."},
-    {"slug": "business_model", "title": "Business Model", "required": True, "default_selected": True, "is_downfall": False, "description": "How the business created value, priced products, and scaled operations."},
-    {"slug": "innovation", "title": "Innovation", "required": False, "default_selected": True, "is_downfall": False, "description": "Product, process, or ecosystem breakthroughs that differentiated the brand."},
+    {"slug": "business_model", "title": "Business Model & Unit Economics", "required": True, "default_selected": True, "is_downfall": False, "description": "How the business creates value, prices offerings, and makes money."},
+    {"slug": "innovation", "title": "Innovation & Breakthrough", "required": False, "default_selected": True, "is_downfall": False, "description": "Product, process, or operational breakthroughs that created an edge."},
     {"slug": "strategic_decisions", "title": "Strategic Decisions", "required": True, "default_selected": True, "is_downfall": False, "description": "High-stakes pivots, bets, and trade-offs explained with causal reasoning."},
-    {"slug": "growth", "title": "Growth", "required": False, "default_selected": True, "is_downfall": False, "description": "Distribution scale, operational execution, and market expansion."},
-    {"slug": "competition", "title": "Competition", "required": False, "default_selected": True, "is_downfall": False, "description": "Rivals, market shifts, and competitive dynamics."},
-    {"slug": "business_boom", "title": "Business Boom", "required": False, "default_selected": True, "is_downfall": False, "description": "Peak leadership era and household brand trust."},
-    {"slug": "downfall", "title": "Downfall (Optional — Only if Historically Applicable)", "required": False, "default_selected": False, "is_downfall": True, "description": "Include only when verified public history supports a major decline or exit."},
-    {"slug": "reinvention", "title": "Reinvention", "required": False, "default_selected": True, "is_downfall": False, "description": "How the company pivoted or modernized around durable core strengths."},
-    {"slug": "current_position", "title": "Current Business Position", "required": True, "default_selected": True, "is_downfall": False, "description": "Verified present-day operations, scale, and industry role."},
-    {"slug": "business_lessons", "title": "Business Lessons", "required": True, "default_selected": True, "is_downfall": False, "description": "Practical takeaways for entrepreneurs, students, and builders."},
+    {"slug": "growth", "title": "Growth & Expansion Strategy", "required": False, "default_selected": True, "is_downfall": False, "description": "Distribution scale, execution flywheel, and regional/national expansion."},
+    {"slug": "competition", "title": "Competition & Market Dynamics", "required": False, "default_selected": True, "is_downfall": False, "description": "Rivals, market shifts, and competitive moat comparisons."},
+    {"slug": "business_boom", "title": "Business Boom", "required": False, "default_selected": False, "is_downfall": False, "description": "Peak leadership era and household brand trust."},
+    {"slug": "downfall", "title": "Crisis / Downfall (Optional — Only if Applicable)", "required": False, "default_selected": False, "is_downfall": True, "description": "Include only when verified history or story premise involves a major decline."},
+    {"slug": "reinvention", "title": "Reinvention or Recovery", "required": False, "default_selected": False, "is_downfall": False, "description": "How the business pivoted or modernized around durable core strengths."},
+    {"slug": "current_position", "title": "Current Business Position", "required": False, "default_selected": True, "is_downfall": False, "description": "Verified present-day scale, operating footprint, or future outlook."},
+    {"slug": "business_lessons", "title": "Practical Business Lessons", "required": True, "default_selected": True, "is_downfall": False, "description": "Actionable takeaways for entrepreneurs, students, and operators."},
+)
+
+EVIDENCE_CLASSIFICATIONS: tuple[str, ...] = (
+    "verified_fact",
+    "analytical_interpretation",
+    "estimate",
+    "hypothetical_calculation",
+    "fictional_story",
 )
 
 
 def utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+@dataclass
+class VoiceProfile:
+    profile_id: str
+    name: str
+    provider: str  # "gemini_tts" | "azure_neural_tts" | "local_open_source" | "user_uploaded"
+    voice_id: str
+    model_id: str
+    language: str = "Hinglish"
+    tone: str = "Natural male Indian business storyteller"
+    speed: float = 1.0
+    pronunciation_dict: dict[str, str] = field(default_factory=dict)
+    approved: bool = False
+    is_default: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
 
 
 @dataclass
@@ -101,6 +131,9 @@ class CharacterProfile:
     body_language: str
     design_brief: str
     portrayal: str = "fictional_composite"
+    views: list[str] = field(default_factory=lambda: ["front", "three_quarter", "side"])
+    wardrobe_variants: list[str] = field(default_factory=list)
+    expressions: list[str] = field(default_factory=lambda: ["focused", "curious", "reflective"])
 
 
 @dataclass
@@ -116,6 +149,7 @@ class ShotItem:
     camera_angle: str = ""
     lighting: str = ""
     character_action: str = ""
+    animation_instruction: str = ""
     emotional_tone: str = ""
     character_ids: list[str] = field(default_factory=list)
     preview_image: str = ""
@@ -128,6 +162,7 @@ class ChapterItem:
     title: str
     narration_display: str
     visual_description: str
+    speech_text: str = ""
     target_seconds: int = 72
     emotional_direction: str = ""
     palette_mode: str = "growth_boom"
@@ -204,6 +239,8 @@ class QuotaSnapshot:
     quota_message: str
     recommended_retry_utc: str
     recommended_retry_ist: str
+    tts_provider: str = "gemini_tts"
+    last_successful_request_at: str = ""
     paid_api_cost_usd: float = 0.0
     paid_api_enabled: bool = False
     github_actions_minutes_used: int | None = None
@@ -237,21 +274,37 @@ class DocumentaryProject:
     country: str
     title: str
     status: str = ProductionState.DRAFT.value
+    topic_prompt: str = ""
+    video_category: str = "Company history"
+    content_nature: str = "factual"  # "factual" | "business_idea_hypothetical" | "fictional"
     language: str = "Hinglish"
     duration_bucket: str = "10–15 minutes"
+    custom_duration_minutes: int | None = None
+    video_format: str = "YouTube landscape — 16:9"
     research_depth: str = "Deep Evidence-First (17 Dimensions — Recommended)"
-    narration_style: str = "Conversational Male Indian Storyteller (Achird — Approved)"
-    animation_style: str = "Cinematic 2D Storytelling (Story-Specific Cast)"
-    resolution: str = "1080p Full HD (1920×1080)"
+    narration_style: str = "Natural male Indian business storyteller"
+    animation_style: str = "Classic documentary — existing engine"
+    resolution: str = "1080p production"
     zero_paid_api: bool = True
     has_decline: bool = False
+    archived: bool = False
     background_notes: str = ""
     research_instructions: str = ""
+    reference_urls: list[str] = field(default_factory=list)
+    uploaded_script_text: str = ""
+    supporting_docs_summary: str = ""
+    tts_provider: str = "gemini_tts"
     approved_voice: str = "Achird"
     approved_tts_model: str = "gemini-2.5-flash-preview-tts"
+    narration_speed: float = 1.0
+    pronunciation_dict: dict[str, str] = field(default_factory=dict)
+    research_approved: bool = False
     screenplay_approved: bool = False
     narration_approved: bool = False
+    story_hook: str = ""
+    narrative_structure: str = "nonlinear_documentary"
     episode_pack_path: str = ""
+    project_workspace_dir: str = ""
     thumbnail_path: str = ""
     channel_profile: str = "businessstory_main"
     narration_batching_strategy: str = "per_chapter_v131"
@@ -260,11 +313,15 @@ class DocumentaryProject:
     created_at: str = field(default_factory=utc_now_iso)
     updated_at: str = field(default_factory=utc_now_iso)
     youtube_meta: dict[str, Any] = field(default_factory=dict)
+    research_dimensions: dict[str, dict[str, Any]] = field(default_factory=dict)
+    timeline_milestones: list[dict[str, str]] = field(default_factory=list)
     sources: list[dict[str, Any]] = field(default_factory=list)
     claims: list[dict[str, Any]] = field(default_factory=list)
     characters: list[dict[str, Any]] = field(default_factory=list)
+    environments: list[dict[str, str]] = field(default_factory=list)
     chapters: list[dict[str, Any]] = field(default_factory=list)
     recovery: dict[str, Any] = field(default_factory=dict)
+    uploaded_audio_files: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
     def total_estimated_seconds(self) -> int:

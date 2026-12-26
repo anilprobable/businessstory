@@ -1,4 +1,4 @@
-"""Scene Studio — Interactive 2D cinematic visual storyboard & episode-specific cast."""
+"""Storyboard Studio — Dynamic Characters, Environments, Visual Direction & V1.5 Scene Contracts."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -11,47 +11,66 @@ from dashboard.components.layout import (
 )
 from dashboard.components.theme import render_badge
 from dashboard.models.schemas import UserSession
+from dashboard.services.animation_providers import build_v15_scene_contract
 from dashboard.services.project_service import DashboardProjectService
 
 
 def render(service: DashboardProjectService, session: UserSession) -> None:
     render_page_header(
-        title="Scene Studio",
-        subtitle="Explore the cinematic 2D storyboard, historical periods, camera direction, and story-specific characters.",
+        title="Storyboard Studio",
+        subtitle="Inspect story-specific characters, illustrated environments, camera direction, and refine individual scenes.",
         is_demo_data=service.config.is_demo_mode,
     )
     render_demo_data_banner(
         service,
-        "Storyboard previews use authentic V1.2/V1.3 Nokia cinematic 2D renders. No permanent presenter is used.",
+        "Scene updates save directly to the project's storyboard specification with 0 external rendering or model downloads.",
     )
 
     project = render_project_selector(service, key_prefix="scene")
     if not project:
         return
 
-    # Dynamic Story-Specific Cast Section
-    st.subheader(f"Episode-Specific Dynamic Cast — {project.company}")
     st.caption(
-        "Every documentary derives its own historical composite characters directly from the story — never a fixed host or presenter."
+        f"Active Animation Style: **{project.animation_style}** · Format: **{project.video_format}** · "
+        f"Resolution: **{project.resolution}** · Policy: **Story-Specific Cast (No Permanent Presenter)**"
     )
-    chars_by_id = {c["id"]: c for c in project.characters}
 
-    if not project.characters:
-        st.info("Story-specific characters will be derived automatically when Gate 1–2 screenplay planning completes.")
-    else:
-        c_cols = st.columns(min(4, len(project.characters)))
-        for idx, char in enumerate(project.characters):
-            with c_cols[idx % len(c_cols)]:
-                with st.container(border=True):
-                    st.markdown(f"**{char['role']}**")
-                    st.caption(f"{char.get('profession', '')} · {char.get('era', '')} · Age {char.get('age_range', 'N/A')}")
-                    st.markdown(f"**Hairstyle:** {char.get('hairstyle', 'Period-authentic')}")
-                    st.markdown(f"**Body Language:** {char.get('body_language', 'Expressive documentary posture')}")
-                    st.caption(char.get("design_brief", ""))
+    # Dynamic Characters & Story Environments side-by-side tabs
+    char_tab, env_tab = st.tabs(["🎭 Story-Specific Characters", "🏙️ Story Environments"])
+
+    chars_by_id = {c["id"]: c for c in project.characters}
+    with char_tab:
+        if not project.characters:
+            st.info("Story-specific characters are generated automatically when you create a project.")
+        else:
+            c_cols = st.columns(min(4, len(project.characters)))
+            for idx, char in enumerate(project.characters):
+                with c_cols[idx % len(c_cols)]:
+                    with st.container(border=True):
+                        st.markdown(f"**{char['role']}**")
+                        st.caption(f"{char.get('profession', '')} · {char.get('era', '')} · Age {char.get('age_range', 'N/A')}")
+                        views = ", ".join(char.get("views", ["front", "three_quarter", "side"]))
+                        exprs = ", ".join(char.get("expressions", ["focused", "curious", "reflective"]))
+                        st.markdown(f"**Camera Views:** `{views}`")
+                        st.markdown(f"**Expressions:** {exprs}")
+                        st.markdown(f"**Hairstyle & Posture:** {char.get('hairstyle', '')} · {char.get('body_language', '')}")
+                        st.caption(char.get("design_brief", ""))
+
+    with env_tab:
+        envs = project.environments or []
+        if not envs:
+            st.info("Story environments will be listed here (shops, stalls, factories, offices, markets, boardrooms).")
+        else:
+            e_cols = st.columns(min(3, len(envs)))
+            for idx, env in enumerate(envs):
+                with e_cols[idx % len(e_cols)]:
+                    with st.container(border=True):
+                        st.markdown(f"**{env.get('name', 'Environment')}**")
+                        st.caption(f"Type: {env.get('type', 'Illustrated 2D Set')}")
+                        st.markdown(env.get("mood", ""))
 
     st.divider()
 
-    # Interactive Chapter & Scene Filter
     if not project.chapters:
         st.info("No storyboard chapters found for this project yet.")
         return
@@ -69,12 +88,11 @@ def render(service: DashboardProjectService, session: UserSession) -> None:
     for ch in filtered_chapters:
         st.markdown(f"### {ch['title']}")
         st.caption(
-            f"Palette: `{ch.get('palette_mode', 'growth_boom')}` · Chapter Target: ~{ch.get('target_seconds', 72)}s · "
-            f"Tone: {ch.get('emotional_direction', 'Conversational documentary storytelling')}"
+            f"Palette: `{ch.get('palette_mode', 'growth_boom')}` · Chapter Target: ~{ch.get('target_seconds', 72)}s"
         )
         shots = ch.get("shots", [])
         if not shots:
-            st.info("Scene breakdown shots will appear here once visual templating runs for this chapter.")
+            st.info("No visual shots generated for this chapter yet.")
             continue
 
         total_weight = sum(float(s.get("weight", 1.0)) for s in shots) or 1.0
@@ -84,14 +102,18 @@ def render(service: DashboardProjectService, session: UserSession) -> None:
             scene_counter += 1
             shot_sec = round(ch_dur * (float(shot.get("weight", 1.0)) / total_weight), 1)
             with st.container(border=True):
-                img_col, info_col = st.columns([1.25, 2.0])
+                img_col, info_col = st.columns([1.2, 2.05])
 
                 with img_col:
                     preview_path = shot.get("preview_image", "")
                     if preview_path and Path(preview_path).exists():
-                        st.image(preview_path, width="stretch", caption=f"Scene {scene_counter} · {shot.get('template', '').replace('_', ' ').title()}")
+                        st.image(
+                            preview_path,
+                            width="stretch",
+                            caption=f"Scene {scene_counter} · {shot.get('template', '').replace('_', ' ').title()}",
+                        )
                     else:
-                        st.info("Storyboard visual frame queued for 2D render.")
+                        st.info("2D storyboard frame queued.")
                     lbl = shot.get("label", "Illustrative recreation")
                     badge_kind = "COMPLETED" if "Verified" in lbl else ("QUEUED" if "Data" in lbl else "SCRIPT_READY")
                     st.markdown(render_badge(badge_kind, lbl), unsafe_allow_html=True)
@@ -105,22 +127,42 @@ def render(service: DashboardProjectService, session: UserSession) -> None:
                     with h2:
                         st.markdown(f"**Duration:** ~{shot_sec}s")
                         if shot.get("year_tag"):
-                            st.caption(f"Period: {shot['year_tag']}")
+                            st.caption(shot["year_tag"])
 
                     d1, d2 = st.columns(2)
                     with d1:
-                        st.markdown(f"**Historical Period:** {shot.get('year_tag') or ch.get('palette_mode', 'Period-authentic')}")
-                        st.markdown(f"**Environment:** {shot.get('environment', 'Painterly layered 2D documentary setting')}")
-                        st.markdown(f"**Character Actions:** {shot.get('character_action', 'Expressive natural animation')}")
+                        st.markdown(f"**Environment:** {shot.get('environment', 'Illustrated 2D setting')}")
+                        st.markdown(f"**Camera Direction:** {shot.get('camera_angle', 'Cinematic 2D framing')}")
+                        st.markdown(f"**Character Actions:** {shot.get('character_action', 'Expressive documentary motion')}")
                     with d2:
-                        st.markdown(f"**Camera Angle:** {shot.get('camera_angle', 'Purposeful cinematic 2D framing')}")
-                        st.markdown(f"**Lighting:** {shot.get('lighting', 'Story-driven Rembrandt & ambient lighting')}")
-                        st.markdown(f"**Emotional Tone:** {shot.get('emotional_tone', 'Engaging documentary flow')}")
+                        st.markdown(f"**Lighting:** {shot.get('lighting', 'Dramatic documentary lighting')}")
+                        st.markdown(f"**Animation Instructions:** {shot.get('animation_instruction', 'Layered 2D parallax & smooth push-in')}")
+                        st.markdown(f"**Emotional Tone:** {shot.get('emotional_tone', 'Engaging documentary pacing')}")
 
                     shot_chars = [chars_by_id[cid] for cid in shot.get("character_ids", []) if cid in chars_by_id]
                     if shot_chars:
-                        st.markdown("**Characters in Scene:**")
-                        for sc in shot_chars:
-                            st.caption(f"• {sc['role']} ({sc['era']}) — {sc['design_brief']}")
-                    else:
-                        st.caption("Visual focus: Environment, archival evidence card, or animated business diagram (no presenter).")
+                        st.caption("Characters: " + " · ".join(f"{sc['role']} ({sc['era']})" for sc in shot_chars))
+
+                    with st.expander("✏️ Refine / Regenerate This Individual Scene Spec (Offline)", expanded=False):
+                        with st.form(key=f"regen_scene_{project.project_id}_{ch['id']}_{shot['id']}"):
+                            new_cam = st.text_input("Camera Direction", value=shot.get("camera_angle", ""))
+                            new_light = st.text_input("Lighting", value=shot.get("lighting", ""))
+                            new_anim = st.text_input(
+                                "Animation Instructions",
+                                value=shot.get("animation_instruction", "Layered 2D parallax, expressive gestures, smooth push-in"),
+                            )
+                            if st.form_submit_button("🔄 Update Scene Specification (0 API Calls)"):
+                                service.regenerate_scene_spec(
+                                    project_id=project.project_id,
+                                    chapter_id=ch["id"],
+                                    shot_id=shot["id"],
+                                    camera_angle=new_cam,
+                                    lighting=new_light,
+                                    animation_instruction=new_anim,
+                                    session=session,
+                                )
+                                st.success(f"Updated Scene {scene_counter} specification.")
+                                st.rerun()
+
+                        st.caption("Future V1.5 Animation Provider Contract (Read-Only Interface Preview):")
+                        st.json(build_v15_scene_contract(shot, project.characters))

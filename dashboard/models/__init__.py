@@ -1,8 +1,9 @@
-"""Domain schemas for BusinessStory AI Studio V1.4."""
+"""Domain schemas for BusinessStory AI Studio V1.4.1."""
 
 from dashboard.models.schemas import (
     ALL_PRODUCTION_STATES,
     CHAPTER_LIBRARY,
+    EVIDENCE_CLASSIFICATIONS,
     PIPELINE_STAGES,
     ChapterItem,
     CharacterProfile,
@@ -16,11 +17,13 @@ from dashboard.models.schemas import (
     ShotItem,
     SourceItem,
     UserSession,
+    VoiceProfile,
 )
 
 __all__ = [
     "ALL_PRODUCTION_STATES",
     "CHAPTER_LIBRARY",
+    "EVIDENCE_CLASSIFICATIONS",
     "PIPELINE_STAGES",
     "ChapterItem",
     "CharacterProfile",
@@ -34,4 +37,5 @@ __all__ = [
     "ShotItem",
     "SourceItem",
     "UserSession",
+    "VoiceProfile",
 ]
