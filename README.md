@@ -25,3 +25,11 @@ python studio.py produce episodes/nokia_v13_documentary.json --out output/nokia_
 1. Open **Actions → V1.3 Full Documentary Production (10-15 Min)**.
 2. Click **Run workflow** → choose **Branch: `dev`** → click **Run workflow**.
 3. Download the complete `nokia-v13-full-documentary-<run>` artifact (1080p MP4, narration WAV/MP3, SRT, thumbnail, YouTube titles/description, QC report, and packaged ZIP).
+
+## V1.5 Semi-Realistic Cinematic 2D Animation Engine (Prototype Branch)
+```powershell
+python studio_v15.py assess
+python studio_v15.py render-prototype --assets docs/v15_prototype
+python -m unittest discover -s tests -v
+```
+See [docs/V1_5_CINEMATIC_ANIMATION_ENGINE.md](docs/V1_5_CINEMATIC_ANIMATION_ENGINE.md) for the hardware assessment, approval-gated model evaluation, Character Reference Sheet, 8-scene 60s storyboard, and Streamlit integration guide.

@@ -7,6 +7,7 @@ __pycache__/
 node_modules/
 output/
 cache/
+remotion/public/v15_prototype/
 *.blend1
 *.mp4
 *.mp3

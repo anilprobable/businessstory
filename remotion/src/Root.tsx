@@ -23,6 +23,8 @@ import {
 import { NokiaOriginAudition } from "./scenes/NokiaOriginAudition";
 import { NokiaThumbnail, ThumbnailProps } from "./scenes/NokiaThumbnail";
 import { AuditionSceneProps } from "./types";
+import { V15CinematicPrototype60s, V15CinematicSingleScene } from "./v15/V15CinematicPrototype";
+import { V15PrototypeProps, V15SingleSceneProps } from "./v15/types";
 
 const DEFAULT_AUDITION_PROPS: AuditionSceneProps = {
   episodeTitle: "Nokia: Phone empire se network business tak",
@@ -218,6 +220,81 @@ export const RemotionRoot: React.FC = () => {
           fps: props.fps ?? 30,
           width: 1920,
           height: 1080,
+        })}
+      />
+
+      <Composition
+        id="V15CinematicPrototype60s"
+        component={V15CinematicPrototype60s}
+        durationInFrames={1800}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={
+          {
+            projectId: "v15_proto_rohan_manufacturing",
+            title: "Small-Town Workshop — First Breakthrough",
+            fps: 30,
+            width: 1920,
+            height: 1080,
+            totalDurationInFrames: 1800,
+            contentLabel: "Illustrative fictional business story",
+            shots: [],
+          } satisfies V15PrototypeProps
+        }
+        calculateMetadata={({ props }) => ({
+          durationInFrames: props.totalDurationInFrames ?? 1800,
+          fps: props.fps ?? 30,
+          width: props.width ?? 1920,
+          height: props.height ?? 1080,
+        })}
+      />
+
+      <Composition
+        id="V15CinematicSingleScene"
+        component={V15CinematicSingleScene}
+        durationInFrames={210}
+        fps={30}
+        width={1920}
+        height={1080}
+        defaultProps={
+          {
+            fps: 30,
+            width: 1920,
+            height: 1080,
+            contentLabel: "Illustrative fictional business story",
+            shot: {
+              shotId: "s01_morning_town",
+              chapterId: "ch01_beginnings",
+              durationSeconds: 7,
+              durationInFrames: 210,
+              imageFile: "v15_prototype/scene_01_morning_town.jpg",
+              cameraAngle: "wide_establishing",
+              cameraMovement: "slow_pan",
+              cameraPreset: {
+                movement: "slow_pan",
+                start_scale: 1.12,
+                end_scale: 1.14,
+                start_x_pct: -3.5,
+                end_x_pct: 3.5,
+                start_y_pct: 0,
+                end_y_pct: -0.4,
+                parallax_strength: 1.35,
+                focus_rack: false,
+              },
+              lighting: "Golden sunrise",
+              emotionalContext: "Hopeful beginnings",
+              animationProvider: "engine_a_layered_25d",
+              transitionType: "fade_from_black",
+              fxMode: "s01_morning_town",
+            },
+          } satisfies V15SingleSceneProps
+        }
+        calculateMetadata={({ props }) => ({
+          durationInFrames: props.shot?.durationInFrames ?? 210,
+          fps: props.fps ?? 30,
+          width: props.width ?? 1920,
+          height: props.height ?? 1080,
         })}
       />
     </>
